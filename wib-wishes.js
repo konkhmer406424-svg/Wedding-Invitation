@@ -23,8 +23,10 @@ async function wishesRegister_(){
 function wishesOwnerUrl_(){ return state.publishedUrl ? state.publishedUrl.split("#")[0] + "#owner=" + getOwnerKey_() : ""; }
 
 function wishesHtml_(s){
-  if(!wishesConfigured_() || s.wishesOff || !s.siteSlug) return "";
-  const cfg = { ep: WISH_ENDPOINT, slug: s.siteSlug };
+  if(s.wishesOff) return "";                                   // owner switched wishes off in the builder
+  const demo = !!s.__preview;                                  // builder Preview: sample data, nothing is saved
+  if(!demo && (!wishesConfigured_() || !s.siteSlug)) return "";
+  const cfg = { ep: WISH_ENDPOINT, slug: s.siteSlug || "preview", demo: demo };
   const css = `<style>
 #wFab{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9990;border:0;border-radius:999px;padding:10px 20px;font:600 14px/1 var(--body-font,inherit);color:#fff;background:linear-gradient(135deg,var(--accent-1),var(--accent-2));box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
 #wBg{position:fixed;inset:0;z-index:9995;display:none;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center}#wBg.on{display:flex}
@@ -40,15 +42,22 @@ function wishesHtml_(s){
   const body = `<button id="wFab" type="button"></button><div id="wBg"><div id="wBox" role="dialog"></div></div>`;
   const js = `<script>(function(){
 var C=${JSON.stringify(cfg).replace(/</g, "\\u003c")};
-var T={km:{fab:"💌 សរសេរសារជូនពរ",nm:"ឈ្មោះរបស់អ្នក",tp:"ជ្រើសគម្រូ ឬសរសេរខ្លួនឯង៖",ph:"សរសេរសារជូនពរ...",rph:"សរសេរចម្លើយ...",send:"បញ្ជូន",err:"មានបញ្ហា សូមព្យាយាមម្តងទៀត",full:"សារពេញកំណត់ហើយ",cl:"បិទ",you:"អ្នក",own:"👑 ម្ចាស់កម្មវិធី៖ អាចលាក់/លុបគ្រប់សារ",rp:"↩ ឆ្លើយ",ed:"✏️ កែ",sv:"រក្សាទុក",ca:"បោះបង់",hi:"🙈 លាក់",sh:"👁 បង្ហាញ",de:"🗑 លុប",su:"ប្រាកដទេ? លុប",edd:"បានកែ",h1:"លាក់ដោយអ្នក (មានតែអ្នកឃើញ)",h2:"លាក់ដោយម្ចាស់សារដើម",h3:"លាក់ដោយម្ចាស់កម្មវិធី",dl:"(សារនេះត្រូវបានលុប)",to:"ឆ្លើយទៅ",more:"បង្ហាញបន្ថែម",em:"មិនទាន់មានសារជូនពរ — សូមធ្វើជាអ្នកដំបូង 💛",tpl:["សូមជូនពរឱ្យអ្នកទាំងពីរមានសុភមង្គល ស្រលាញ់គ្នាជារៀងរហូត និងមានអនាគតភ្លឺស្វាង។","សូមអបអរសាទរក្នុងពិធីមង្គលការ! សូមឱ្យគូស្វាមីភរិយាមានសុខភាពល្អ និងសេចក្ដីសុខជានិច្ច។","ជូនពរឱ្យក្រុមគ្រួសារថ្មីនេះ ពោរពេញដោយក្តីស្រលាញ់ សេចក្តីសុខ និងសំណាងល្អគ្រប់ពេល។"]},
-en:{fab:"💌 Send Wishes",nm:"Your name",tp:"Pick a template or write your own:",ph:"Write your wishes...",rph:"Write a reply...",send:"Send",err:"Something went wrong, please try again",full:"The wall is full",cl:"Close",you:"you",own:"👑 Host mode: you can hide/delete any message",rp:"↩ Reply",ed:"✏️ Edit",sv:"Save",ca:"Cancel",hi:"🙈 Hide",sh:"👁 Show",de:"🗑 Delete",su:"Sure? Delete",edd:"edited",h1:"Hidden by you (only you see it)",h2:"Hidden by the original poster",h3:"Hidden by the host",dl:"(this message was deleted)",to:"Replying to",more:"Show more",em:"No wishes yet — be the first 💛",tpl:["Wishing you both a lifetime of love, happiness, and wonderful adventures together.","Congratulations on your wedding! May your marriage be filled with joy, health, and laughter.","May your new family be blessed with endless love, peace, and good fortune. Cheers to you both!"]}};
+var T={km:{fab:"💌 សរសេរសារជូនពរ",nm:"ឈ្មោះរបស់អ្នក",tp:"ជ្រើសគម្រូ ឬសរសេរខ្លួនឯង៖",ph:"សរសេរសារជូនពរ...",rph:"សរសេរចម្លើយ...",send:"បញ្ជូន",err:"មានបញ្ហា សូមព្យាយាមម្តងទៀត",full:"សារពេញកំណត់ហើយ",cl:"បិទ",you:"អ្នក",own:"👑 ម្ចាស់កម្មវិធី៖ អាចលាក់/លុបគ្រប់សារ",pv:"🧪 ឧទាហរណ៍ (Preview) — សារមិនត្រូវបានរក្សាទុកទេ",rp:"↩ ឆ្លើយ",ed:"✏️ កែ",sv:"រក្សាទុក",ca:"បោះបង់",hi:"🙈 លាក់",sh:"👁 បង្ហាញ",de:"🗑 លុប",su:"ប្រាកដទេ? លុប",edd:"បានកែ",h1:"លាក់ដោយអ្នក (មានតែអ្នកឃើញ)",h2:"លាក់ដោយម្ចាស់សារដើម",h3:"លាក់ដោយម្ចាស់កម្មវិធី",dl:"(សារនេះត្រូវបានលុប)",to:"ឆ្លើយទៅ",more:"បង្ហាញបន្ថែម",em:"មិនទាន់មានសារជូនពរ — សូមធ្វើជាអ្នកដំបូង 💛",tpl:["សូមជូនពរឱ្យអ្នកទាំងពីរមានសុភមង្គល ស្រលាញ់គ្នាជារៀងរហូត និងមានអនាគតភ្លឺស្វាង។","សូមអបអរសាទរក្នុងពិធីមង្គលការ! សូមឱ្យគូស្វាមីភរិយាមានសុខភាពល្អ និងសេចក្ដីសុខជានិច្ច។","ជូនពរឱ្យក្រុមគ្រួសារថ្មីនេះ ពោរពេញដោយក្តីស្រលាញ់ សេចក្តីសុខ និងសំណាងល្អគ្រប់ពេល។"]},
+en:{fab:"💌 Send Wishes",nm:"Your name",tp:"Pick a template or write your own:",ph:"Write your wishes...",rph:"Write a reply...",send:"Send",err:"Something went wrong, please try again",full:"The wall is full",cl:"Close",you:"you",own:"👑 Host mode: you can hide/delete any message",pv:"🧪 Preview — messages are not saved",rp:"↩ Reply",ed:"✏️ Edit",sv:"Save",ca:"Cancel",hi:"🙈 Hide",sh:"👁 Show",de:"🗑 Delete",su:"Sure? Delete",edd:"edited",h1:"Hidden by you (only you see it)",h2:"Hidden by the original poster",h3:"Hidden by the host",dl:"(this message was deleted)",to:"Replying to",more:"Show more",em:"No wishes yet — be the first 💛",tpl:["Wishing you both a lifetime of love, happiness, and wonderful adventures together.","Congratulations on your wedding! May your marriage be filled with joy, health, and laughter.","May your new family be blessed with endless love, peace, and good fortune. Cheers to you both!"]}};
 var $=function(i){return document.getElementById(i)};
 function L(){var e=$("btn-en");return e&&e.classList.contains("active")?"en":"km"}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(t=="button")e.type="button";return e}
 var mine={},OWN="",KO="wib-owner-"+C.slug,st={name:new URLSearchParams(location.search).get("to")||"",msg:"",rmsg:"",items:[],more:false,limit:20,edit:null,del:null,rep:null,note:""};
-try{mine=JSON.parse(localStorage.getItem("wib-mine")||"{}");var m=location.hash.match(/owner=([\\w-]{8,40})/);if(m){localStorage.setItem(KO,m[1]);history.replaceState(null,"",location.pathname+location.search)}OWN=localStorage.getItem(KO)||""}catch(e){}
-function save(){try{localStorage.setItem("wib-mine",JSON.stringify(mine))}catch(e){}}
-function api(p,b){var o={headers:{"Content-Type":"application/json"}};if(OWN)o.headers["X-Owner-Key"]=OWN;if(b){o.method="POST";o.body=JSON.stringify(b)}return fetch(C.ep+p,o).then(function(r){return r.json()})}
+if(!C.demo)try{mine=JSON.parse(localStorage.getItem("wib-mine")||"{}");var m=location.hash.match(/owner=([\\w-]{8,40})/);if(m){localStorage.setItem(KO,m[1]);history.replaceState(null,"",location.pathname+location.search)}OWN=localStorage.getItem(KO)||""}catch(e){}
+function save(){if(C.demo)return;try{localStorage.setItem("wib-mine",JSON.stringify(mine))}catch(e){}}
+var DM=C.demo?{n:0,l:[{id:"s1",parent:null,path:",",depth:0,name:"ម៉ាក់ធំ",message:"សូមជូនពរឱ្យអ្នកទាំងពីរមានសុភមង្គលជារៀងរហូត។",at:Date.now()-9e6,edited:false,hb:0,del:false},{id:"s2",parent:"s1",path:",s1,",depth:1,name:"Sophea",toName:"ម៉ាក់ធំ",message:"Thank you so much! 💛",at:Date.now()-8e6,edited:false,hb:0,del:false}]}:null;
+function demoApi(p,b){var l=DM.l,w;
+ if(p.indexOf("/wishes")==0)return{wishes:l.filter(function(x){return !l.some(function(y){return y.hb&&x.path.indexOf(","+y.id+",")>-1})}),more:false,owner:false};
+ if(p=="/wish"){var par=b.parent?l.filter(function(x){return x.id==b.parent})[0]:null;w={id:"d"+(++DM.n),parent:par?par.id:null,path:par?par.path+par.id+",":",",depth:par?par.depth+1:0,name:b.name||"ភ្ញៀវ",toName:par?par.name:null,message:b.message,at:Date.now(),edited:false,hb:0,del:false};l.push(w);return{ok:true,wish:w}}
+ w=l.filter(function(x){return x.id==b.id})[0];if(!w)return{error:"not_found"};
+ if(b.act=="edit"){w.message=b.message;w.edited=true}else if(b.act=="hide")w.hb=1;else if(b.act=="unhide")w.hb=0;else if(b.act=="delete")DM.l=l.filter(function(x){return x.id!=w.id&&x.path.indexOf(","+w.id+",")<0});
+ return{ok:true}}
+function api(p,b){if(C.demo)return Promise.resolve(demoApi(p,b));var o={headers:{"Content-Type":"application/json"}};if(OWN)o.headers["X-Owner-Key"]=OWN;if(b){o.method="POST";o.body=JSON.stringify(b)}return fetch(C.ep+p,o).then(function(r){return r.json()})}
 function load(){api("/wishes?slug="+encodeURIComponent(C.slug)+"&limit="+st.limit+"&mine="+encodeURIComponent(Object.keys(mine).join(","))).then(function(r){if(r.owner===false&&OWN){OWN="";try{localStorage.removeItem(KO)}catch(e){}}st.items=r.wishes||[];st.more=!!r.more;render()}).catch(function(){})}
 function fail(r){st.note=r&&r.error=="full"?T[L()].full:T[L()].err;render()}
 function tok(){return "t"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}
@@ -70,7 +79,7 @@ function item(w,kids,box){var t=T[L()],own=!!mine[w.id],anc=(w.path||"").split("
   if(st.rep===w.id){var ta=el("textarea");ta.rows=3;ta.maxLength=400;ta.placeholder=t.rph;ta.value=st.rmsg;ta.oninput=function(){st.rmsg=ta.value};d.appendChild(ta);var g=el("button","go s",t.send);g.onclick=function(){if(st.rmsg.trim().length<2)return;g.disabled=true;post(st.rmsg,w.id,function(){st.rep=null;st.rmsg=""})};d.appendChild(g)}}
  box.appendChild(d);(kids[w.id]||[]).forEach(function(k){item(k,kids,box)})}
 function render(){var t=T[L()],box=$("wBox");$("wFab").textContent=t.fab;box.textContent="";
- var top=el("div","row"),cl=el("button","",t.cl);cl.onclick=function(){$("wBg").classList.remove("on")};cl.style.marginLeft="auto";if(OWN)top.appendChild(el("small","",t.own));top.appendChild(cl);box.appendChild(top);
+ var top=el("div","row"),cl=el("button","",t.cl);cl.onclick=function(){$("wBg").classList.remove("on")};cl.style.marginLeft="auto";if(OWN)top.appendChild(el("small","",t.own));if(C.demo)top.appendChild(el("small","",t.pv));top.appendChild(cl);box.appendChild(top);
  var nm=el("input");nm.type="text";nm.placeholder=t.nm;nm.maxLength=60;nm.value=st.name;nm.oninput=function(){st.name=nm.value};box.appendChild(nm);
  box.appendChild(el("div","",t.tp));var r=el("div","row"),ta=el("textarea");
  t.tpl.forEach(function(x,i){var b=el("button","",i+1);b.title=x;b.onclick=function(){st.msg=ta.value=x};r.appendChild(b)});box.appendChild(r);
@@ -83,7 +92,7 @@ function render(){var t=T[L()],box=$("wBox");$("wFab").textContent=t.fab;box.tex
  if(!roots.length)box.appendChild(el("p","",t.em));
  roots.forEach(function(w){item(w,kids,box)});
  if(st.more){var mb=el("button","go s",t.more);mb.style.marginTop="10px";mb.onclick=function(){st.limit+=20;load()};box.appendChild(mb)}}
-$("wFab").onclick=function(){$("wBg").classList.add("on");load()};
+$("wFab").onclick=function(){$("wBg").classList.add("on");render();load()};
 $("wBg").onclick=function(e){if(e.target===this)this.classList.remove("on")};
 ["btn-km","btn-en"].forEach(function(i){var b=$(i);if(b)b.addEventListener("click",function(){setTimeout(render,0)})});
 if(window.__WIB_DEMO)window.__wishDemo=function(on){OWN=on?"demoownerkey1234":"";render()};

@@ -239,6 +239,7 @@ function buildCoverStyleSelect(){
     });
   buildSealSelect();
   $("coverAlways").checked = !!state.coverAlways;
+  $("wishesOn").checked = !state.wishesOff;
   refreshMusicUI();
 }
 // ត្រាមាស — ជម្រើសតែមួយ ប្រើបានគ្រប់អេក្រង់បើក ទាំងមាន និងគ្មានឈុត (Layout មិនកំណត់ត្រាទៀតទេ)
@@ -288,6 +289,10 @@ function buildFlowerSetSelect(){
       update();
     });
 }
+$("wishesOn").addEventListener("change", e => {
+  state.wishesOff = !e.target.checked;
+  update();
+});
 $("coverAlways").addEventListener("change", e => {
   state.coverAlways = e.target.checked;
   try{ sessionStorage.removeItem("wib-cover-seen"); }catch(err){}
