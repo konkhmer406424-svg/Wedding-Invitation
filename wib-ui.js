@@ -817,6 +817,7 @@ async function publishWebsite(){
   statusEl.textContent = "កំពុងបោះពុម្ពគេហទំព័រ...";
   const fp = Object.fromEntries(weddingFingerprintParams_().entries());   // normalized, same as unlock/verifyCode
   const slug = getSiteSlug();
+  try{ if(typeof aiTranslateOnPublish_ === "function") await aiTranslateOnPublish_(); }catch(e){}   // optional: fill empty English boxes (never the couple's English names)
   const html = renderInvitation(state); // no __guestName — page reads ?to= itself at view time
 
   try{
@@ -1686,6 +1687,9 @@ function normalizeImported(raw){
   if(r.kbachFrame === undefined && typeof r.frameStyle === "string") s.kbachFrame = r.frameStyle;
   s.openStyle = r.openStyle === "envelope" ? "rings" : (r.openStyle === "book" ? "heart" : r.openStyle);
   s.coverAlways = !!r.coverAlways;
+  s.wishesOff = !!r.wishesOff;
+  s.aiAutoEn = !!r.aiAutoEn;
+  if(typeof r.wishKey === "string") s.wishKey = r.wishKey.slice(0, 40);
   s.nameSplit = r.nameSplit !== false; s.hostsSplit = r.hostsSplit !== false;
   s.eventDate = /^\d{4}-\d{2}-\d{2}$/.test(r.eventDate || "") ? r.eventDate : "";
   s.startTime = /^\d{2}:\d{2}$/.test(r.startTime || "") ? r.startTime : "";

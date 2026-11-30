@@ -9,7 +9,7 @@ const CACHE_VERSION = "wib-v16";
 const MAX_CACHED_IMAGE = 1.5 * 1024 * 1024;   // bytes
 const CORE = [
   "./", "index.html", "style.css", "manifest.json", "logo.png",
-  "wib-data.js", "wib-wishes.js", "wib-layouts.js", "wib-render.js", "wib-pickers.js", "wib-ui.js",
+  "wib-data.js", "wib-wishes.js", "wib-translate.js", "wib-layouts.js", "wib-render.js", "wib-pickers.js", "wib-ui.js",
   "momentkh.js", "wib-khmercal.js",
   "layouts/l1/wib-layout-l1.js", "layouts/l2/wib-layout-l2.js", "layouts/l3/wib-layout-l3.js",
   "layouts/l4/wib-layout-l4.js", "layouts/l5/l5-clips.js", "layouts/l5/wib-layout-l5.js"
