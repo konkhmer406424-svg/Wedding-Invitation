@@ -840,6 +840,7 @@ async function publishWebsite(){
     statusEl.textContent = "✅ បោះពុម្ពជោគជ័យ! Link គោល: " + data.url;
     renderPublishedUrl();
     generateGuestLinks();
+    wishesRegister_().then(() => renderPublishedUrl()).catch(() => {});   // register site + owner key for wishes
     try{ showExportReminder_(); }catch(remErr){}   // ask the client to back up the project (does not affect publishing)
   }catch(e){
     console.error("Publish failed:", e);
@@ -864,7 +865,7 @@ function renderPublishedUrl(){
   const el = $("publishedUrlBox");
   if(!el) return;
   if(!state.publishedUrl){ el.innerHTML = ""; return; }
-  el.innerHTML = `<div style="margin-top:8px;font-size:13px;">Link គោល: <a href="${escapeHtml(state.publishedUrl)}" target="_blank" rel="noopener">${escapeHtml(state.publishedUrl)}</a> &nbsp;•&nbsp; <button type="button" id="republishBtn" style="border:none;background:none;color:#1565C0;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;">បោះពុម្ពម្តងទៀត (បើកែខ្លឹមសារ)</button></div>`;
+  el.innerHTML = `<div style="margin-top:8px;font-size:13px;">Link គោល: <a href="${escapeHtml(state.publishedUrl)}" target="_blank" rel="noopener">${escapeHtml(state.publishedUrl)}</a> &nbsp;•&nbsp; <button type="button" id="republishBtn" style="border:none;background:none;color:#1565C0;text-decoration:underline;cursor:pointer;font-size:13px;padding:0;">បោះពុម្ពម្តងទៀត (បើកែខ្លឹមសារ)</button></div>${(typeof wishesConfigured_ === "function" && wishesConfigured_()) ? `<div style="margin-top:8px;font-size:13px;">👑 <a href="${escapeHtml(wishesOwnerUrl_())}" target="_blank" rel="noopener">Link ម្ចាស់កម្មវិធី (លាក់/លុបសារជូនពរ)</a><br><small>បើក link នេះម្តង ក្នុង Phone របស់ម្ចាស់កម្មវិធី រួចនឹងមានប៊ូតុងលាក់/លុបលើគ្រប់សារ។ កុំចែក link នេះឱ្យភ្ញៀវ។</small></div>` : ""}`;
   const rb = $("republishBtn");
   if(rb) rb.addEventListener("click", publishWebsite);
 }

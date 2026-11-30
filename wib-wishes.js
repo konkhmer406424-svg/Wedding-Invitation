@@ -1,0 +1,93 @@
+/* wib-wishes.js — public wishes with replies (threads). Load in index.html BEFORE wib-render.js.
+   Builder: getOwnerKey_, wishesRegister_, wishesOwnerUrl_   Invitation: wishesHtml_(s) -> CSS + widget + script before </body> */
+const WISH_ENDPOINT = "https://wib-wishes.konkhmer406424.workers.dev";   // ==== REPLACE with your Worker URL (no trailing /) ====
+
+function getOwnerKey_(){
+  if(!state.wishKey){
+    const a = new Uint8Array(12); crypto.getRandomValues(a);
+    state.wishKey = Array.from(a, x => x.toString(36).padStart(2, "0")).join("").slice(0, 20);
+    saveDraft();
+  }
+  return state.wishKey;
+}
+function wishesConfigured_(){ return WISH_ENDPOINT && WISH_ENDPOINT.indexOf("YOUR") === -1; }
+async function wishesRegister_(){
+  if(!wishesConfigured_()) return null;
+  try{
+    const r = await fetch(WISH_ENDPOINT + "/register", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: getSiteSlug(), key: getOwnerKey_() }) });
+    return await r.json();
+  }catch(e){ return null; }
+}
+// Owner opens the published page with this link once -> that browser stays "owner" (delete / hide buttons appear on every wish)
+function wishesOwnerUrl_(){ return state.publishedUrl ? state.publishedUrl.split("#")[0] + "#owner=" + getOwnerKey_() : ""; }
+
+function wishesHtml_(s){
+  if(!wishesConfigured_() || s.wishesOff || !s.siteSlug) return "";
+  const cfg = { ep: WISH_ENDPOINT, slug: s.siteSlug };
+  const css = `<style>
+#wFab{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9990;border:0;border-radius:999px;padding:10px 20px;font:600 14px/1 var(--body-font,inherit);color:#fff;background:linear-gradient(135deg,var(--accent-1),var(--accent-2));box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+#wBg{position:fixed;inset:0;z-index:9995;display:none;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center}#wBg.on{display:flex}
+#wBox{width:100%;max-width:480px;max-height:88vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#333);border-radius:20px 20px 0 0;padding:16px;font:15px/1.6 var(--body-font,inherit)}
+#wBox button{border:1px solid var(--accent-1);background:transparent;color:inherit;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer}
+#wBox .go{background:var(--accent-1);color:#fff;width:100%;margin-top:8px;padding:11px;font-weight:700;font-size:15px}
+#wBox .go.s{width:auto;margin:0;padding:5px 14px;font-size:13px}
+#wBox input,#wBox textarea{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:9px 10px;border:1px solid #ccc;border-radius:10px;font:inherit;background:#fff;color:#222}
+#wBox .row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px;align-items:center}
+#wBox .wl{border-top:1px solid rgba(128,128,128,.3);padding:8px 0}#wBox .wl b{display:block}#wBox .hid{opacity:.55}#wBox em,#wBox small{display:block;font-size:12px}
+#wBox .rp{border-left:2px solid var(--accent-1);padding-left:10px}
+</style>`;
+  const body = `<button id="wFab" type="button"></button><div id="wBg"><div id="wBox" role="dialog"></div></div>`;
+  const js = `<script>(function(){
+var C=${JSON.stringify(cfg).replace(/</g, "\\u003c")};
+var T={km:{fab:"💌 សរសេរសារជូនពរ",nm:"ឈ្មោះរបស់អ្នក",tp:"ជ្រើសគម្រូ ឬសរសេរខ្លួនឯង៖",ph:"សរសេរសារជូនពរ...",rph:"សរសេរចម្លើយ...",send:"បញ្ជូន",err:"មានបញ្ហា សូមព្យាយាមម្តងទៀត",full:"សារពេញកំណត់ហើយ",cl:"បិទ",you:"អ្នក",own:"👑 ម្ចាស់កម្មវិធី៖ អាចលាក់/លុបគ្រប់សារ",rp:"↩ ឆ្លើយ",ed:"✏️ កែ",sv:"រក្សាទុក",ca:"បោះបង់",hi:"🙈 លាក់",sh:"👁 បង្ហាញ",de:"🗑 លុប",su:"ប្រាកដទេ? លុប",edd:"បានកែ",h1:"លាក់ដោយអ្នក (មានតែអ្នកឃើញ)",h2:"លាក់ដោយម្ចាស់សារដើម",h3:"លាក់ដោយម្ចាស់កម្មវិធី",dl:"(សារនេះត្រូវបានលុប)",to:"ឆ្លើយទៅ",more:"បង្ហាញបន្ថែម",em:"មិនទាន់មានសារជូនពរ — សូមធ្វើជាអ្នកដំបូង 💛",tpl:["សូមជូនពរឱ្យអ្នកទាំងពីរមានសុភមង្គល ស្រលាញ់គ្នាជារៀងរហូត និងមានអនាគតភ្លឺស្វាង។","សូមអបអរសាទរក្នុងពិធីមង្គលការ! សូមឱ្យគូស្វាមីភរិយាមានសុខភាពល្អ និងសេចក្ដីសុខជានិច្ច។","ជូនពរឱ្យក្រុមគ្រួសារថ្មីនេះ ពោរពេញដោយក្តីស្រលាញ់ សេចក្តីសុខ និងសំណាងល្អគ្រប់ពេល។"]},
+en:{fab:"💌 Send Wishes",nm:"Your name",tp:"Pick a template or write your own:",ph:"Write your wishes...",rph:"Write a reply...",send:"Send",err:"Something went wrong, please try again",full:"The wall is full",cl:"Close",you:"you",own:"👑 Host mode: you can hide/delete any message",rp:"↩ Reply",ed:"✏️ Edit",sv:"Save",ca:"Cancel",hi:"🙈 Hide",sh:"👁 Show",de:"🗑 Delete",su:"Sure? Delete",edd:"edited",h1:"Hidden by you (only you see it)",h2:"Hidden by the original poster",h3:"Hidden by the host",dl:"(this message was deleted)",to:"Replying to",more:"Show more",em:"No wishes yet — be the first 💛",tpl:["Wishing you both a lifetime of love, happiness, and wonderful adventures together.","Congratulations on your wedding! May your marriage be filled with joy, health, and laughter.","May your new family be blessed with endless love, peace, and good fortune. Cheers to you both!"]}};
+var $=function(i){return document.getElementById(i)};
+function L(){var e=$("btn-en");return e&&e.classList.contains("active")?"en":"km"}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(t=="button")e.type="button";return e}
+var mine={},OWN="",KO="wib-owner-"+C.slug,st={name:new URLSearchParams(location.search).get("to")||"",msg:"",rmsg:"",items:[],more:false,limit:20,edit:null,del:null,rep:null,note:""};
+try{mine=JSON.parse(localStorage.getItem("wib-mine")||"{}");var m=location.hash.match(/owner=([\\w-]{8,40})/);if(m){localStorage.setItem(KO,m[1]);history.replaceState(null,"",location.pathname+location.search)}OWN=localStorage.getItem(KO)||""}catch(e){}
+function save(){try{localStorage.setItem("wib-mine",JSON.stringify(mine))}catch(e){}}
+function api(p,b){var o={headers:{"Content-Type":"application/json"}};if(OWN)o.headers["X-Owner-Key"]=OWN;if(b){o.method="POST";o.body=JSON.stringify(b)}return fetch(C.ep+p,o).then(function(r){return r.json()})}
+function load(){api("/wishes?slug="+encodeURIComponent(C.slug)+"&limit="+st.limit+"&mine="+encodeURIComponent(Object.keys(mine).join(","))).then(function(r){if(r.owner===false&&OWN){OWN="";try{localStorage.removeItem(KO)}catch(e){}}st.items=r.wishes||[];st.more=!!r.more;render()}).catch(function(){})}
+function fail(r){st.note=r&&r.error=="full"?T[L()].full:T[L()].err;render()}
+function tok(){return "t"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)}
+function post(message,parent,done){var tk=tok();api("/wish",{slug:C.slug,name:st.name,message:message,tk:tk,parent:parent||undefined}).then(function(r){if(r.ok){mine[r.wish.id]={tk:tk};save();st.note="";done();load()}else fail(r)}).catch(fail)}
+function act(w,a,x){var b={slug:C.slug,id:w.id,act:a,tk:(mine[w.id]||{}).tk,tks:{}};(w.path||"").split(",").forEach(function(i){if(i&&mine[i])b.tks[i]=mine[i].tk});if(x)for(var k in x)b[k]=x[k];
+ api("/wish/act",b).then(function(r){if(r.ok){if(a=="delete")delete mine[w.id];save();st.edit=st.del=null;load()}else fail(r)}).catch(fail)}
+function item(w,kids,box){var t=T[L()],own=!!mine[w.id],anc=(w.path||"").split(",").some(function(i){return i&&mine[i]}),mod=OWN||own||anc;
+ var d=el("div","wl"+(w.depth?" rp":"")+(w.hb?" hid":""));d.style.marginLeft=Math.min(w.depth,3)*12+"px";
+ if(w.del){d.appendChild(el("span","",t.dl))}
+ else{d.appendChild(el("b","",w.name+(own?" ("+t.you+")":"")));if(w.toName)d.appendChild(el("small","","↪ "+t.to+" "+w.toName));
+  if(st.edit===w.id){var e=el("textarea");e.rows=3;e.maxLength=400;e.value=w.message;d.appendChild(e);var s1=el("button","go s",t.sv),c1=el("button","",t.ca),rr=el("div","row");s1.onclick=function(){act(w,"edit",{message:e.value})};c1.onclick=function(){st.edit=null;render()};rr.append(s1,c1);d.appendChild(rr)}
+  else{d.appendChild(el("span","",w.message+(w.edited?" · "+t.edd:"")));if(w.hb)d.appendChild(el("em","",t["h"+w.hb]));
+   var bar=el("div","row");function B(l,f){var b=el("button","",l);b.onclick=f;bar.appendChild(b)}
+   if(!w.hb&&w.depth<4)B(t.rp,function(){st.rep=st.rep===w.id?null:w.id;st.rmsg="";render()});
+   if(own&&w.hb<2)B(t.ed,function(){st.edit=w.id;render()});
+   if(mod)B(w.hb?t.sh:t.hi,function(){act(w,w.hb?"unhide":"hide")});
+   if(mod)B(st.del===w.id?t.su:t.de,function(){if(st.del===w.id)act(w,"delete");else{st.del=w.id;render()}});
+   if(bar.children.length)d.appendChild(bar)}
+  if(st.rep===w.id){var ta=el("textarea");ta.rows=3;ta.maxLength=400;ta.placeholder=t.rph;ta.value=st.rmsg;ta.oninput=function(){st.rmsg=ta.value};d.appendChild(ta);var g=el("button","go s",t.send);g.onclick=function(){if(st.rmsg.trim().length<2)return;g.disabled=true;post(st.rmsg,w.id,function(){st.rep=null;st.rmsg=""})};d.appendChild(g)}}
+ box.appendChild(d);(kids[w.id]||[]).forEach(function(k){item(k,kids,box)})}
+function render(){var t=T[L()],box=$("wBox");$("wFab").textContent=t.fab;box.textContent="";
+ var top=el("div","row"),cl=el("button","",t.cl);cl.onclick=function(){$("wBg").classList.remove("on")};cl.style.marginLeft="auto";if(OWN)top.appendChild(el("small","",t.own));top.appendChild(cl);box.appendChild(top);
+ var nm=el("input");nm.type="text";nm.placeholder=t.nm;nm.maxLength=60;nm.value=st.name;nm.oninput=function(){st.name=nm.value};box.appendChild(nm);
+ box.appendChild(el("div","",t.tp));var r=el("div","row"),ta=el("textarea");
+ t.tpl.forEach(function(x,i){var b=el("button","",i+1);b.title=x;b.onclick=function(){st.msg=ta.value=x};r.appendChild(b)});box.appendChild(r);
+ ta.rows=4;ta.maxLength=400;ta.placeholder=t.ph;ta.value=st.msg;ta.oninput=function(){st.msg=ta.value};box.appendChild(ta);
+ var g=el("button","go",t.send);g.onclick=function(){if(st.msg.trim().length<2)return;g.disabled=true;post(st.msg,null,function(){st.msg=""})};box.appendChild(g);
+ if(st.note)box.appendChild(el("small","",st.note));
+ var by={},kids={},roots=[];st.items.forEach(function(w){by[w.id]=w;kids[w.id]=[]});
+ st.items.forEach(function(w){if(!w.parent)roots.push(w);else if(by[w.parent])kids[w.parent].push(w)});
+ roots.sort(function(a,b){return b.at-a.at});for(var k in kids)kids[k].sort(function(a,b){return a.at-b.at});
+ if(!roots.length)box.appendChild(el("p","",t.em));
+ roots.forEach(function(w){item(w,kids,box)});
+ if(st.more){var mb=el("button","go s",t.more);mb.style.marginTop="10px";mb.onclick=function(){st.limit+=20;load()};box.appendChild(mb)}}
+$("wFab").onclick=function(){$("wBg").classList.add("on");load()};
+$("wBg").onclick=function(e){if(e.target===this)this.classList.remove("on")};
+["btn-km","btn-en"].forEach(function(i){var b=$(i);if(b)b.addEventListener("click",function(){setTimeout(render,0)})});
+if(window.__WIB_DEMO)window.__wishDemo=function(on){OWN=on?"demoownerkey1234":"";render()};
+$("wFab").textContent=T[L()].fab;load();
+})();</script>`;
+  return css + body + js;
+}

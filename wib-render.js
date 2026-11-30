@@ -1351,5 +1351,5 @@ ${taJs.init}
 ${frameFxJs}
 ${lbx.js}
 })();<\/script>
-</body></html>`;
+${typeof wishesHtml_ === "function" ? wishesHtml_(s) : ""}</body></html>`;
 }
