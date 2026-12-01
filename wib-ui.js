@@ -871,6 +871,12 @@ function renderPublishedUrl(){
   if(rb) rb.addEventListener("click", publishWebsite);
 }
 
+// Keeps Khmer (and other non-ASCII) letters as-is in the link; encodes only ASCII
+// special characters (space, &, #, ?, %, ...) and invisible zero-width characters.
+function guestQuery_(s){
+  return String(s).trim().replace(/[\u0000-\u007F\u200B-\u200D\uFEFF]/g, ch => encodeURIComponent(ch));
+}
+
 function generateGuestLinks(){
   const statusEl = $("genFilesStatus");
   const names = guestNameList();
@@ -888,7 +894,7 @@ function generateGuestLinks(){
 
   const results = names.map(name => ({
     name,
-    url: state.publishedUrl + (state.publishedUrl.indexOf("?") === -1 ? "?" : "&") + "to=" + encodeURIComponent(name),
+    url: state.publishedUrl + (state.publishedUrl.indexOf("?") === -1 ? "?" : "&") + "to=" + guestQuery_(name),
     ok: true
   }));
 
