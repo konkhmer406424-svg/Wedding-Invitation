@@ -960,6 +960,19 @@ function wibEnOn_(s){
   if(typeof s.enLang === "boolean") return s.enLang;
   return Object.keys(s).some(k => /En$/.test(k) && k !== "fontEn" && typeof s[k] === "string" && s[k].trim());
 }
+// Link preview (Open Graph): what Telegram / Facebook / WhatsApp show when the invitation link is pasted. Robots do not run JavaScript, so it is plain text in <head>.
+// The picture = the layout's opening picture (art.gate.og, absolute URL). Layouts without one still get the title + description.
+function buildOgMeta_(s, ly){
+  const names = [s.groomName, s.brideName].filter(x => (x || "").trim()).join(" & ");
+  const title = names ? "💍 " + names + " · អញ្ជើញចូលរួមពិធីមង្គលការ" : "អញ្ជើញចូលរួមពិធីមង្គលការ";
+  const when = s.eventDate ? kmDate(s.eventDate) + (s.startTime ? " · " + s.startTime : "") : "";
+  const desc = [when, (s.venueName || "").trim()].filter(Boolean).join(" · ") + (when || s.venueName ? " — " : "") + "ចុចដើម្បីមើលធៀបអញ្ជើញ / Tap to view the invitation";
+  const og = (ly && ly.art && ly.art.gate && ly.art.gate.og) ? lyUrl_(ly.art.gate.og) : "";
+  const e = escapeHtml;
+  return `<meta property="og:type" content="website"><meta property="og:title" content="${e(title)}"><meta property="og:description" content="${e(desc)}">`
+    + (og ? `<meta property="og:image" content="${e(og)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : "")
+    + `<meta name="twitter:card" content="${og ? "summary_large_image" : "summary"}"><meta name="description" content="${e(desc)}">`;
+}
 function renderInvitation(s){
   const t = layoutTheme_(s);   // colour theme, or the layout's own palette
   const ly = layoutOf_(s);
@@ -982,6 +995,7 @@ function renderInvitation(s){
   return `<!DOCTYPE html><html lang="km"><head><meta charset="UTF-8">${coverPreloadLinks_(sCover)}
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${escapeHtml(s.groomName)} & ${escapeHtml(s.brideName)}</title>
+${buildOgMeta_(s, ly)}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Moul&family=Moulpali&family=Battambang:wght@400;700&family=Suwannaphum&family=Angkor&family=Koulen&family=Odor+Mean+Chey&family=Kantumruy+Pro:wght@300;400;500;600;700&family=Great+Vibes&family=Parisienne&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600;1,700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Tangerine:wght@400;700&family=Marck+Script&display=swap" rel="stylesheet">
