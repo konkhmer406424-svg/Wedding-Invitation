@@ -8,7 +8,8 @@
      corner-tl / corner-br → ផ្កាមុំ (ទំព័រគម្រប + ទំព័រធៀប)     bg → ផ្ទៃក្រោយស្រាលៗ
      landscape       → ស៊ុមជុំវិញស្រោមសំបុត្រ (ទំព័រគម្រប) + ផ្កាមុំជុំវិញប្លុកព័ត៌មានទាំងអស់ (សារជូនពរ · ពណ៌សម្លៀកបំពាក់ · ទីតាំង · ទំនាក់ទំនង · KHQR)
      oval-portrait   → ស៊ុមលេខរាប់ថយក្រោយ (ថ្ងៃ · ម៉ោង · នាទី · វិនាទី)
-     open/envelope.webp → ស្រោមសំបុត្រដែលបើកធៀប (ដាក់ក្នុង layouts/l5/images/open/)
+     gate/setN_gate.webp + setN_tint.webp → អេក្រង់បើកធៀប «មុខរោងការ» (ខ្លោងផ្កា + ផ្លូវចូល + វាំងនន) ក្នុង layouts/l5/images/gate/ ;
+     setN_tint = mask (តំបន់វាំងនន + ផ្លូវចូល) សម្រាប់ប្តូរពណ៌តាម Style ដោយមិនប៉ះពាល់ផ្កា
    រូបទាំងអស់នៅក្នុង  layouts/l5/images/frames/  (ឈ្មោះ set1_portrait.webp …) ។ ពួកវាត្រូវបានបង្កើតដោយ make_l5_assets.py
    រង្វាស់រន្ធដាក់រូបនៃស៊ុមនីមួយៗ មកពី  layouts/l5/l5-clips.js  (បង្កើតដោយស្គ្រីបដដែល) — បើគ្មាន ឯកសារនោះ ប្រើរាងស្តង់ដារជំនួស។
    Delete the folder (and its <script> lines) and the layout is gone — no other layout is touched.
@@ -17,7 +18,7 @@
 window.WIB_LAYOUTS = window.WIB_LAYOUTS || {};
 (function(){
   const IMG  = "layouts/l5/images/frames/";   // all flower pictures of this layout
-  const OPEN = "layouts/l5/images/open/";     // wax seal
+  const OPEN = "layouts/l5/images/open/";     // wedding-ring seal
   const AUTO = window.WIB_L5_AUTO || {};      // measured photo openings (l5-clips.js)
 
   // ---- standard shapes (used only while l5-clips.js is not yet there, or a frame has no measured opening) ----
@@ -26,7 +27,6 @@ window.WIB_LAYOUTS = window.WIB_LAYOUTS || {};
     for(let i = 0; i < 48; i++){ const a = Math.PI * 2 * i / 48; pts.push((cx + rx * Math.cos(a)).toFixed(4) + " " + (cy + ry * Math.sin(a)).toFixed(4)); }
     return "M" + pts.join(" L") + "Z";
   };
-  const ENV_RATIO = 1299 / 647;   // width ÷ height of open/envelope.webp
   const STD = { rect:"M0.12 0.09 L0.88 0.09 L0.88 0.91 L0.12 0.91Z", oval:ellipse(0.5, 0.5, 0.36, 0.38) };
 
   // ---- the 3 flower types ----
@@ -37,6 +37,19 @@ window.WIB_LAYOUTS = window.WIB_LAYOUTS || {};
            swatch:"linear-gradient(135deg,#FAFBF1,#DDE6A8 55%,#C9A227)" },
     set3:{ label:"លីលីឈូក", palette:{ bg:"#FFF8F9", ink:"#4A3340", accent1:"#B5587F", accent2:"#D79AB0", card:"#FFFFFF", border:"rgba(181,88,127,.28)" },
            swatch:"linear-gradient(135deg,#FFF8F9,#F3C6D4 55%,#B5587F)" }
+  };
+
+  // ---- opening screen = the wedding gate picture of each flower set (replaces the old envelope) ----
+  // file = 800x1200 webp · tint = mask of curtain + aisle (alpha) · text colours are fixed per picture and stay readable even when the
+  // curtain / aisle are re-coloured, because the re-colouring keeps the light/dark of the picture (CSS blend-mode: color).
+  const GATE_DIR = "layouts/l5/images/gate/";
+  const GATE = {
+    set1:{ bg:"#E9D6BF", ink:"#3A2810", lab:"#6B4A1E", sh:"0 1px 7px rgba(255,246,230,.9),0 0 2px rgba(255,246,230,.8)", scrim:"rgba(255,244,228,.58)", hint:"#4A3320",
+           btn:"linear-gradient(135deg,#F2DA8F,#C9A227)", btnInk:"#3A2810" },
+    set2:{ bg:"#0B2416", ink:"#FFF4CC", lab:"#F1D98A", sh:"0 2px 10px rgba(0,20,8,.95),0 0 3px rgba(0,0,0,.7)", scrim:"rgba(2,22,10,.6)", hint:"#F6E7B0",
+           btn:"linear-gradient(135deg,#F6DE8E,#C9A227)", btnInk:"#1D2A10" },
+    set3:{ bg:"#E9B9B6", ink:"#5B2540", lab:"#8E3B62", sh:"0 1px 7px rgba(255,238,240,.9),0 0 2px rgba(255,238,240,.8)", scrim:"rgba(255,236,238,.55)", hint:"#5B2540",
+           btn:"linear-gradient(135deg,#DA739C,#B04A77)", btnInk:"#FFFFFF" }
   };
 
   // ---- CSS of the page for one flower set: flower corners around every information block + oval frames for the countdown ----
@@ -64,9 +77,6 @@ ${SEL.split(",").map(x => x + "::after").join(",")}{background-image:${url("bloc
 .countdown .cd-unit{flex:0 0 auto;width:var(--cdw);min-width:0;aspect-ratio:${oar};box-sizing:border-box;border:0 !important;border-radius:0 !important;background:${url("oval-portrait")} center/100% 100% no-repeat !important;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:${padCd} !important;}
 .countdown .cd-num{font-size:clamp(19px,6vw,34px);font-weight:800;line-height:1.05;color:var(--accent-1);-webkit-text-fill-color:var(--accent-1);text-shadow:none;letter-spacing:0;}
 .countdown .cd-label{font-size:clamp(9.5px,2.7vw,12px);line-height:1.2;margin-top:2px;color:var(--ink);opacity:.85;text-shadow:none;white-space:nowrap;font-weight:600;}
-/* ---- l5: the guest name on the envelope = a small outlined tag ---- */
-.oc-ei-nf .ly-nf.ly-missing{min-height:0;}
-.oc-ei-nf .ly-nf.ly-missing .ly-nf-txt{padding:4px 12px;font-size:calc(var(--env-w) * .04);border-color:var(--accent-2);color:var(--accent-1);background:color-mix(in srgb,var(--card) 70%,transparent);}
 `;
   }
 
@@ -82,11 +92,8 @@ ${SEL.split(",").map(x => x + "::after").join(",")}{background-image:${url("bloc
       css:() => setCss(k),
       art:{
         bg:     { file:IMG + k + "_bg.webp", mode:"plain", opacity:0.30 },                                   // ផ្កាធំស្រាលៗ ក្រោយទំព័រ
-        // ទំព័រគម្រប៖ ស្រោមសំបុត្រ នៅក្នុងស៊ុម landscape (រន្ធនៃស៊ុមវាស់ដោយស្គ្រីប)
-        envelope:{ file:OPEN + "envelope.webp", ratio:ENV_RATIO, width:"min(86vw,440px)", sealX:50, sealY:28.6, sealSize:60,
-                   vx:50, vy:56.9, ty:8.4, fy:8.9, fvy:57.4 },                                            // រាងក្រវ៉ាត់ស្រោមសំបុត្រ (% នៃរូប) — វាស់ពីរូប envelope.webp
-        envFrame:{ file:IMG + k + "_landscape.webp", width:"min(96vw,560px)", ratio:(a.ar && a.ar.landscape) || 1.25, box:a.landscapeBox || [0.1, 0.12, 0.9, 0.88], fill:0.9 },
-        coverName:{ width:"70%" },                                                                          // ឈ្មោះភ្ញៀវលើស្រោមសំបុត្រ = ស្លាកមានគ្រោងសាមញ្ញ
+        // ទំព័រគម្រប៖ រូបមុខរោងការ (ខ្លោងផ្កា + ផ្លូវចូល + វាំងនន) + ឈ្មោះភ្ញៀវ + ប៊ូតុង «បើកចូល»
+        gate:   Object.assign({ file:GATE_DIR + k + "_gate.webp", tint:GATE_DIR + k + "_tint.webp" }, GATE[k]),
         frame:  { file:IMG + k + "_corner-tl.webp", file2:IMG + k + "_corner-br.webp", layout:"diag", width:"min(28vw,135px)", offset:"0px", z:60 },   // ផ្កាមុំលើទំព័រធៀប (ជាប់អេក្រង់)
         name:   { file:IMG + k + "_oval-landscape.webp", mode:"plain", width:"min(92%,400px)", inset:a.nameInset || "28% 18% 28% 18%" },   // ស៊ុមឈ្មោះភ្ញៀវ
         photo:  { file:IMG + k + "_portrait.webp",   mode:"plain", clip:id("portrait"),   width:"100%", photoPos:"center 20%" },            // កូនកម្លោះ
@@ -102,8 +109,8 @@ ${SEL.split(",").map(x => x + "::after").join(",")}{background-image:${url("bloc
 
   const LAYOUT = {
     label:"ស្នេហ៍ផ្កា",
-    desc:"ស្នេហ៍ទន់ភ្លន់ · ជ្រើសផ្កា ៣ ប្រភេទ (កុលាបស · ផ្ការំដួល · លីលីឈូក) · ស៊ុមរូបកូនកម្លោះ · កូនក្រមុំ · បើកស្រោមសំបុត្រ",
-    kind:"pair", openStyle:"seal", theme:"blush",
+    desc:"ស្នេហ៍ទន់ភ្លន់ · ជ្រើសផ្កា ៣ ប្រភេទ (កុលាបស · ផ្ការំដួល · លីលីឈូក) · ស៊ុមរូបកូនកម្លោះ · កូនក្រមុំ · បើកចូលតាមមុខរោងការ",
+    kind:"pair", openStyle:"gate", theme:"blush",
     swatch:sets[DEFAULT_SET].swatch,
     hint:"ក្នុងឈុតនេះ រូបទី១ = កូនកម្លោះ រូបទី២ = កូនក្រមុំ (ពីបញ្ជីរូប Pre-wedding)។ ជ្រើស «ប្រភេទផ្កា» ខាងក្រោមដើម្បីប្តូរផ្កា។",
     // the sets: wib-layouts.js layoutOf_() merges the one chosen in state.flowerSet (palette + art + clips) over this layout
@@ -120,6 +127,6 @@ ${SEL.split(",").map(x => x + "::after").join(",")}{background-image:${url("bloc
     design:Object.assign({}, PRESET_DESIGN_BASE, {
       layout:"l5", theme:"blush", fontKm:"suwannaphum", fontEn:"parisienne", galleryStyle:"square",
       galleryArts:["gallery1","gallery2","gallery3","gallery4"], coverArt:"none",
-      textAnim:"blur", openStyle:"seal", coverAlways:true })
+      textAnim:"blur", openStyle:"gate", coverAlways:true })
   };
 })();
