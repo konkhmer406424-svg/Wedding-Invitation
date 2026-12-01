@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wedding Invitation Builder (ខ្មែរ/English)</title>
+<title>Wedding Invitation Builder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Moul&family=Moulpali&family=Battambang:wght@400;700&family=Suwannaphum&family=Angkor&family=Koulen&family=Odor+Mean+Chey&family=Kantumruy+Pro:wght@300;400;500;600;700&family=Great+Vibes&family=Parisienne&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600;1,700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Tangerine:wght@400;700&family=Marck+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#B8912E">
 <link rel="icon" type="image/png" href="logo.png">
@@ -31,7 +31,7 @@
         <img class="brand-logo" src="logo.png" alt="Logo">      <p class="brand">Wedding Invitation Builder</p>
     </div>
     </div>
-    <p class="brand-sub">បំពេញព័ត៌មាន ជ្រើសរើសទម្រង់ រួចទាញយកជាឯកសារធៀបអញ្ជើញផ្ទាល់ខ្លួនសម្រាប់ភ្ញៀវនីមួយៗ (ខ្មែរ + English ជាមួយប៊ូតុងប្តូរភាសា)</p>
+    <p class="brand-sub">បំពេញព័ត៌មាន ជ្រើសរើសទម្រង់ រួចទាញយកជាឯកសារធៀបអញ្ជើញផ្ទាល់ខ្លួនសម្រាប់ភ្ញៀវនីមួយៗ</p>
 
     <a class="team-cta" href="https://t.me/LTMediakh_bot" target="_blank" rel="noopener">
       <span class="tc-ico" aria-hidden="true">✈️</span>
@@ -110,10 +110,20 @@
 
     <div class="tab-pane" data-pane="info">
     <fieldset>
-      <legend><span class="lg-icon">💑</span>កូនកម្លោះ & កូនក្រមុំ (ខ្មែរ + English)</legend>
-      <div style="margin:2px 0 12px;"><label class="chk-row"><input type="checkbox" id="enLang"><span>🌐 បន្ថែមភាសាអង់គ្លេស (ភ្ញៀវអាចប្តូរ ខ្មែរ / English)</span></label>
-        <div id="enLangBox" style="display:none;margin-top:6px;"><button type="button" id="aiTranslateBtn" style="border:1px solid #B8912E;background:#FFF8E6;color:#6b5314;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px;">✨ បកប្រែទៅអង់គ្លេសស្វ័យប្រវត្តិ</button> <span id="aiTranslateMsg" style="font-size:12px;display:block;margin-top:4px;line-height:1.5;"></span>
-          <span id="enUnlockNote" style="display:none;font-size:12px;line-height:1.5;color:#8a5a00;margin-top:4px;">⚠️ អ្នកបានបង់ប្រាក់រួចហើយ៖ ការបំពេញឈ្មោះ English របស់កូនកម្លោះ/កូនក្រមុំ ត្រូវការ unlock ម្តងទៀត (ឈ្មោះនេះជាផ្នែកនៃលេខកូដ)។ ប្រអប់ផ្សេងទៀតបំពេញបានធម្មតា។</span></div></div>
+      <legend><span class="lg-icon">💑</span>កូនកម្លោះ & កូនក្រមុំ</legend>
+      <div class="en-switch-wrap">
+        <label class="en-switch" for="enLang">
+          <span class="en-sw-ico" aria-hidden="true">🌐</span>
+          <span class="en-sw-txt"><b>ភាសាអង់គ្លេស</b><small>ភ្ញៀវអាចប្តូរ ខ្មែរ / English បាន</small></span>
+          <input type="checkbox" id="enLang" class="en-sw-in">
+          <span class="en-sw-track" aria-hidden="true"><span class="en-sw-knob"></span></span>
+        </label>
+        <div id="enLangBox" style="display:none;">
+          <button type="button" id="aiTranslateBtn" class="en-ai-btn">✨ បកប្រែទៅអង់គ្លេសស្វ័យប្រវត្តិ</button>
+          <span id="aiTranslateMsg" class="en-ai-msg"></span>
+          <span id="enUnlockNote" class="en-unlock-note" style="display:none;">⚠️ អ្នកបានបង់ប្រាក់រួចហើយ៖ ការបំពេញឈ្មោះ English របស់កូនកម្លោះ/កូនក្រមុំ ត្រូវការ unlock ម្តងទៀត (ឈ្មោះនេះជាផ្នែកនៃលេខកូដ)។ ប្រអប់ផ្សេងទៀតបំពេញបានធម្មតា។</span>
+        </div>
+      </div>
       <div class="lang-col-head"><span>ខ្មែរ</span><span>English</span></div>
       <div class="row2">
         <div class="field"><label>ឈ្មោះកូនកម្លោះ</label><input type="text" id="groomName" placeholder="ឧ. ចាន់ ដារា"></div>
@@ -137,7 +147,7 @@
     </fieldset>
 
     <fieldset>
-      <legend><span class="lg-icon">📅</span>ថ្ងៃ និង ម៉ោង (ប្រើរួមទាំងពីរភាសា)</legend>
+      <legend><span class="lg-icon">📅</span>ថ្ងៃ និង ម៉ោង</legend>
       <div class="row2">
         <div class="field"><label>កាលបរិច្ឆេទ</label><input type="date" id="eventDate"><div id="eventDateReadback" style="margin-top:4px;font-size:12.5px;color:var(--muted,#8a7a6a);"></div></div>
         <div class="field"><label>ម៉ោងចាប់ផ្តើម (សម្រាប់ការរាប់ថយក្រោយ)</label><input type="time" id="startTime"></div>
@@ -145,7 +155,7 @@
     </fieldset>
 
     <fieldset>
-      <legend><span class="lg-icon">✍️</span>សារស្វាគមន៍ & ម្ចាស់ផ្ទះ (ខ្មែរ + English)</legend>
+      <legend><span class="lg-icon">✍️</span>សារស្វាគមន៍ & ម្ចាស់ផ្ទះ</legend>
       <div class="lang-col-head"><span>ខ្មែរ</span><span>English</span></div>
       <div class="row2">
         <div class="field"><label>អត្ថបទស្វាគមន៍</label>
@@ -177,7 +187,7 @@
     </fieldset>
 
     <fieldset>
-      <legend><span class="lg-icon">🙏</span>សេចក្ដីថ្លែងអំណរគុណ និងសូមអភ័យទោស (ខ្មែរ + English)</legend>
+      <legend><span class="lg-icon">🙏</span>សេចក្ដីថ្លែងអំណរគុណ និងសូមអភ័យទោស</legend>
       <p class="photo-hint" style="margin:-2px 0 8px;">ជាជម្រើស — បើទុកទទេ ផ្នែកនេះនឹងមិនបង្ហាញក្នុងសំបុត្រទេ · Optional: if left empty, this section is hidden</p>
       <div class="lang-col-head"><span>ខ្មែរ</span><span>English</span></div>
       <div class="row2">
@@ -193,7 +203,7 @@
     </fieldset>
 
     <fieldset>
-      <legend><span class="lg-icon">📜</span>កម្មវិធីពិធី (ខ្មែរ + English)</legend>
+      <legend><span class="lg-icon">📜</span>កម្មវិធីពិធី</legend>
       <p class="photo-hint" style="margin:-2px 0 8px;">កម្មវិធីជាក់ស្តែងអាចប្រែប្រួលទៅតាមការណែនាំរបស់អាចារ្យ/ក្រុមរៀបចំពិធីរបស់អ្នក — គំរូខាងក្រោមសម្រាប់ជាចំណុចយោងតែប៉ុណ្ណោះ សូមកែតម្រូវឲ្យត្រូវនឹងការណែនាំជាក់ស្តែង</p>
       <div class="template-row" id="tpl-timeline"></div>
       <div id="timelineList"></div>
@@ -207,13 +217,13 @@
     </fieldset>
 
     <fieldset>
-      <legend><span class="lg-icon">☎️</span>ទំនាក់ទំនង (ខ្មែរ + English, លេខទូរស័ព្ទរួម)</legend>
+      <legend><span class="lg-icon">☎️</span>ទំនាក់ទំនង</legend>
       <div id="contactList"></div>
       <button class="add-btn" id="addContact" type="button">+ បន្ថែមទំនាក់ទំនង</button>
     </fieldset>
 
     <fieldset>
-      <legend><span class="lg-icon">📍</span>ទីតាំង (ខ្មែរ + English)</legend>
+      <legend><span class="lg-icon">📍</span>ទីតាំង</legend>
       <div class="lang-col-head"><span>ខ្មែរ</span><span>English</span></div>
       <div class="row2">
         <div class="field"><label>ឈ្មោះកន្លែង</label><textarea id="venueName" class="one-line" rows="1" placeholder="ឧ. សាលភោជនីយដ្ឋាន ..."></textarea></div>
@@ -417,6 +427,6 @@
 <script src="wib-render.js?v=38"></script>
 <script src="wib-pickers.js?v=17"></script>
 <script src="wib-ui.js?v=27"></script>
-<script src="wib-translate.js?v=2"></script>
+<script src="wib-translate.js?v=4"></script>
 </body>
 </html>

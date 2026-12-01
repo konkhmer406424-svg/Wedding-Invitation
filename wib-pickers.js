@@ -305,12 +305,12 @@ function buildTimeline(){
   list.innerHTML = state.timeline.map((item,i) => `
     <div class="item-card" data-i="${i}">
       <div class="tl-head"><button class="icon-btn tl-remove" type="button" title="លុប">×</button></div>
-      <div class="row2">
+      <div class="row2 en-pair">
         <div class="tl-col">
           <input type="text" class="tl-time-in" value="${escapeHtml(item.time)}" placeholder="ម៉ោង (ខ្មែរ)">
           <input type="text" class="tl-name-in" value="${escapeHtml(item.name)}" placeholder="ឈ្មោះកម្មវិធី (ខ្មែរ)">
         </div>
-        <div class="tl-col">
+        <div class="tl-col en-field">
           <input type="text" class="tl-time-en-in" value="${escapeHtml(item.timeEn)}" placeholder="Time (English)">
           <input type="text" class="tl-name-en-in" value="${escapeHtml(item.nameEn)}" placeholder="Program Name (English)">
         </div>
@@ -483,8 +483,8 @@ function buildContacts(){
         <input type="text" class="ct-phone-in" value="${escapeHtml(c.phone)}" placeholder="លេខទូរស័ព្ទ">
         <button class="icon-btn ct-remove" type="button" title="លុប">×</button>
       </div>
-      <div class="lang-tag">English name</div>
-      <div class="tl-row en-row">
+      <div class="lang-tag en-field">English name</div>
+      <div class="tl-row en-row en-field">
         <input type="text" class="ct-name-en-in" style="grid-column:1/-1;" value="${escapeHtml(c.nameEn)}" placeholder="Name (English)">
       </div>
     </div>`).join("");
