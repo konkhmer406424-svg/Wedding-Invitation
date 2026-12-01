@@ -93,7 +93,7 @@ ${SEL.split(",").map(x => x + "::after").join(",")}{background-image:${url("bloc
       art:{
         bg:     { file:IMG + k + "_bg.webp", mode:"plain", opacity:0.30 },                                   // ផ្កាធំស្រាលៗ ក្រោយទំព័រ
         // ទំព័រគម្រប៖ រូបមុខរោងការ (ខ្លោងផ្កា + ផ្លូវចូល + វាំងនន) + ឈ្មោះភ្ញៀវ + ប៊ូតុង «បើកចូល»
-        gate:   Object.assign({ file:GATE_DIR + k + "_gate.webp", tint:GATE_DIR + k + "_tint.webp" }, GATE[k]),
+        gate:   Object.assign({ file:GATE_DIR + k + "_gate.webp", tint:GATE_DIR + k + "_tint.webp", og:GATE_DIR + k + "_og.jpg" }, GATE[k]),   // og = link-preview picture 1200x630 (Telegram / Facebook / WhatsApp)
         frame:  { file:IMG + k + "_corner-tl.webp", file2:IMG + k + "_corner-br.webp", layout:"diag", width:"min(28vw,135px)", offset:"0px", z:60 },   // ផ្កាមុំលើទំព័រធៀប (ជាប់អេក្រង់)
         name:   { file:IMG + k + "_oval-landscape.webp", mode:"plain", width:"min(92%,400px)", inset:a.nameInset || "28% 18% 28% 18%" },   // ស៊ុមឈ្មោះភ្ញៀវ
         photo:  { file:IMG + k + "_portrait.webp",   mode:"plain", clip:id("portrait"),   width:"100%", photoPos:"center 20%" },            // កូនកម្លោះ
