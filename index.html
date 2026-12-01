@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#B8912E">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="images/icons/icon-192.png">
+<style>body.no-en .en-field,body.no-en .lang-col-head{display:none}body.no-en .en-pair{grid-template-columns:1fr}</style>
 </head>
 <body>
 
@@ -110,9 +111,10 @@
     <div class="tab-pane" data-pane="info">
     <fieldset>
       <legend><span class="lg-icon">💑</span>កូនកម្លោះ & កូនក្រមុំ (ខ្មែរ + English)</legend>
+      <div style="margin:2px 0 12px;"><label class="chk-row"><input type="checkbox" id="enLang"><span>🌐 បន្ថែមភាសាអង់គ្លេស (ភ្ញៀវអាចប្តូរ ខ្មែរ / English)</span></label>
+        <div id="enLangBox" style="display:none;margin-top:6px;"><button type="button" id="aiTranslateBtn" style="border:1px solid #B8912E;background:#FFF8E6;color:#6b5314;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px;">✨ បកប្រែទៅអង់គ្លេសស្វ័យប្រវត្តិ</button> <span id="aiTranslateMsg" style="font-size:12px;display:block;margin-top:4px;line-height:1.5;"></span>
+          <span id="enUnlockNote" style="display:none;font-size:12px;line-height:1.5;color:#8a5a00;margin-top:4px;">⚠️ អ្នកបានបង់ប្រាក់រួចហើយ៖ ការបំពេញឈ្មោះ English របស់កូនកម្លោះ/កូនក្រមុំ ត្រូវការ unlock ម្តងទៀត (ឈ្មោះនេះជាផ្នែកនៃលេខកូដ)។ ប្រអប់ផ្សេងទៀតបំពេញបានធម្មតា។</span></div></div>
       <div class="lang-col-head"><span>ខ្មែរ</span><span>English</span></div>
-      <div style="margin:2px 0 10px;"><button type="button" id="aiTranslateBtn" style="border:1px solid #B8912E;background:#FFF8E6;color:#6b5314;border-radius:999px;padding:7px 14px;cursor:pointer;font:inherit;font-size:13px;">✨ បកប្រែទៅអង់គ្លេសស្វ័យប្រវត្តិ</button> <span id="aiTranslateMsg" style="font-size:12px;display:block;margin-top:4px;line-height:1.5;"></span>
-        <label class="chk-row" style="margin-top:6px;"><input type="checkbox" id="aiAutoEn"><span>បកប្រែអង់គ្លេសស្វ័យប្រវត្តិពេល Publish (បំពេញតែប្រអប់ English ដែលនៅទទេ)</span></label></div>
       <div class="row2">
         <div class="field"><label>ឈ្មោះកូនកម្លោះ</label><input type="text" id="groomName" placeholder="ឧ. ចាន់ ដារា"></div>
         <div class="field"><label>Groom's Name</label><input type="text" id="groomNameEn" placeholder="e.g. Dara Chan"></div>
@@ -415,6 +417,6 @@
 <script src="wib-render.js?v=38"></script>
 <script src="wib-pickers.js?v=17"></script>
 <script src="wib-ui.js?v=27"></script>
-<script src="wib-translate.js?v=1"></script>
+<script src="wib-translate.js?v=2"></script>
 </body>
 </html>

@@ -1512,6 +1512,7 @@ function updateEventDateReadback_(){
 }
 
 function update(){
+  if(typeof applyEnLang_ === "function") applyEnLang_();   // show/hide English boxes + switch
   saveDraft();
   $("frame").srcdoc = renderInvitation(Object.assign({}, state, { __preview:true }));
 }
@@ -1688,7 +1689,7 @@ function normalizeImported(raw){
   s.openStyle = r.openStyle === "envelope" ? "rings" : (r.openStyle === "book" ? "heart" : r.openStyle);
   s.coverAlways = !!r.coverAlways;
   s.wishesOff = !!r.wishesOff;
-  s.aiAutoEn = !!r.aiAutoEn;
+  if(typeof r.enLang === "boolean") s.enLang = r.enLang;
   if(typeof r.wishKey === "string") s.wishKey = r.wishKey.slice(0, 40);
   s.nameSplit = r.nameSplit !== false; s.hostsSplit = r.hostsSplit !== false;
   s.eventDate = /^\d{4}-\d{2}-\d{2}$/.test(r.eventDate || "") ? r.eventDate : "";

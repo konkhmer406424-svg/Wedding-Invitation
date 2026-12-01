@@ -952,6 +952,11 @@ function buildCalendarCfg(s, targetIso){
   return { start: targetIso, hours: 4, alarmDays: 3, seed: (s.groomName || "") + "|" + (s.brideName || "") + "|" + (s.eventDate || ""), km: one("km"), en: one("en") };
 }
 
+// English is optional: explicit switch (s.enLang) wins; older invitations (no switch) count as "on" if any English text exists.
+function wibEnOn_(s){
+  if(typeof s.enLang === "boolean") return s.enLang;
+  return Object.keys(s).some(k => /En$/.test(k) && k !== "fontEn" && typeof s[k] === "string" && s[k].trim());
+}
 function renderInvitation(s){
   const t = layoutTheme_(s);   // colour theme, or the layout's own palette
   const ly = layoutOf_(s);
@@ -1162,7 +1167,7 @@ body.guest-mode .fx-toggle{top:62px;}
 @media(max-width:480px){.hero{padding:40px 18px 30px;}.welcome{padding:22px 20px;}.lang-toggle{top:10px;right:10px;}.lang-toggle button{padding:7px 12px;font-size:12px;}body.guest-mode .lang-toggle{top:56px;}.fx-toggle{top:10px;left:10px;}.fx-toggle button{width:28px;height:28px;font-size:13px;}body.guest-mode .fx-toggle{top:56px;}}
 ${ly ? buildLayoutCss_(ly) : ""}${buildBlockFrameCss_(s)}${mp.css}${buildTextAnimCss(ta)}${buildTextFxCss(s.textFx, ta)}${lbx.css}</style></head><body${bodyClass}>
 ${ly ? buildLayoutLayers_(ly, t) : buildKbachFrameOverlay(s.kbachBg, t, s, "bg") + buildKbachFrameOverlay(s.kbachFrame, t, s, "frame")}
-<div class="lang-toggle">
+<div class="lang-toggle"${wibEnOn_(s) ? "" : ' style="display:none"'}>
   <button id="btn-km" class="active" type="button">${LKM.toggleKm}</button>
   <button id="btn-en" type="button">${LEN.toggleEn}</button>
 </div>
