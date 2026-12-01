@@ -515,6 +515,70 @@ COVER_STYLES.seal = {
 .open-cover.opening .oc-ei-nf{opacity:0;}
 @media(max-height:640px){.oc-env{transform:scale(.8);margin-bottom:10px;}}`
 };
+// ---------- opening screen of l5: the wedding gate (flower arch + aisle + curtain picture) + guest name + «បើកចូល» ----------
+// art.gate = { file, tint, bg, ink, lab, sh, scrim, hint, btn, btnInk }   (see layouts/l5/wib-layout-l5.js)
+//   file = the picture (2:3) · tint = alpha mask of the curtain + aisle: when the staff pick a colour theme in the Style tab (lyColor "theme"),
+//   that mask is filled with the theme colour using blend-mode:color, so ONLY the curtain + aisle change hue and their light/dark stays
+//   the same → the text colours (ink / lab) stay readable on every colour.
+function lyLum_(hex){
+  const m = String(hex || "").trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if(!m) return 0.5;
+  let h = m[1]; if(h.length === 3) h = h.split("").map(x => x + x).join("");
+  const c = [0, 2, 4].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+COVER_STYLES.gate = {
+  label:"មុខរោងការ", finishMs:1700,
+  icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V10a7 7 0 0 1 14 0v11"/><path d="M9 21V11a3 3 0 0 1 6 0v10"/></svg>',
+  parts:c => {
+    const s = c.s || {}, ly = layoutOf_(s), G = (ly && ly.art && ly.art.gate && ly.art.gate.file) ? ly.art.gate : null;
+    const btnKm = "បើកចូល", btnEn = "Enter";
+    if(!G) return { names:false, genericBtn:true, btnKm:btnKm, btnEn:btnEn };
+    const T = LAYOUT_TEXT.km;
+    const guest = s.__guestName ? escapeHtml(s.__guestName) : "";
+    const hasName = !!guest, ph = !hasName && !!s.__preview;
+    const shown = hasName ? guest : (ph ? T.guestPh : (c.names || ""));
+    const label = (hasName || ph) ? '<p class="og-lab">' + T.invite + '</p>' : "";
+    const len = Array.from(String(s.__guestName || (ph ? T.guestPh : "")).trim()).length;
+    const k = len > 40 ? 0.62 : len > 30 ? 0.72 : len > 22 ? 0.84 : 1;   // long names get a smaller type so they stay inside the curtain
+    // colour theme chosen in the Style tab → the curtain + aisle take its colour
+    const themed = s.lyColor === "theme", th = themed ? layoutTheme_(s) : null;
+    const tintC = themed ? (th.accent1 || "") : "";
+    const btnBg = themed ? (th.accent1 || G.btn) : G.btn;
+    const btnInk = themed ? (lyLum_(th.accent1) > 0.42 ? "#2A2118" : "#FFFFFF") : G.btnInk;
+    const q = v => String(v || "").replace(/[<>"]/g, "");
+    const vars = '--g-bg:' + q(G.bg) + ';--g-ink:' + q(G.ink) + ';--g-lab:' + q(themed ? G.ink : G.lab) + ';--g-sh:' + q(G.sh) + ';--g-scrim:' + q(G.scrim) + ';--g-hint:' + q(G.hint)
+               + ';--g-btn:' + q(btnBg) + ';--g-btn-ink:' + q(btnInk) + ';--g-k:' + k + ';--g-tintc:' + q(tintC) + ';--g-img:url(\'' + lyUrl_(G.file) + '\');--g-mask:url(\'' + lyUrl_(G.tint || "") + '\')';
+    const behind = '<style>.open-cover.oc-s-gate{' + vars + '}</style>'
+      + '<div class="oc-gate' + (tintC ? ' tinted' : '') + '" aria-hidden="true"><i class="og-blur"></i><div class="og-col"><div class="og-stage"><i class="og-pic"></i><i class="og-tint"></i>'
+      + '<div class="og-box"><div class="og-txt oc-fade">' + label + '<p class="og-name display' + (ph ? ' og-ph' : '') + '">' + shown + '</p><i class="og-line"></i></div></div>'
+      + '</div></div></div>';
+    return { behind:behind, names:false, genericBtn:true, btnKm:btnKm, btnEn:btnEn };
+  },
+  css:`.oc-s-gate{background:var(--g-bg,#222);}
+.oc-gate{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--g-bg,#222);--vh:100vh;--sw:max(min(100vw,480px),calc(var(--vh) * .66667));}
+@supports(height:100dvh){.oc-gate{--vh:100dvh;}}
+.og-blur{display:none;position:absolute;inset:-6%;background:var(--g-img) center/cover no-repeat;filter:blur(18px);transform:scale(1.06);}
+@media(min-width:481px){.og-blur{display:block;}}
+.og-col{position:absolute;top:0;bottom:0;left:50%;width:min(100vw,480px);transform:translateX(-50%);overflow:hidden;}
+.og-stage{position:absolute;left:50%;top:50%;width:var(--sw);aspect-ratio:2/3;transform:translate(-50%,-50%);transform-origin:50% 44%;isolation:isolate;transition:transform 1.5s cubic-bezier(.65,0,.35,1),opacity .9s ease .55s;}
+.og-pic{position:absolute;inset:0;background:var(--g-img) 0 0/100% 100% no-repeat;}
+.og-tint{display:none;position:absolute;inset:0;background:var(--g-tintc,transparent);mix-blend-mode:color;opacity:.92;-webkit-mask:var(--g-mask) 0 0/100% 100% no-repeat;mask:var(--g-mask) 0 0/100% 100% no-repeat;}
+.oc-gate.tinted .og-tint{display:block;}
+.og-box{position:absolute;left:34%;width:33%;top:24%;height:40%;display:flex;align-items:center;justify-content:center;}
+.og-txt{position:relative;z-index:0;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;}
+.og-txt::before{content:"";position:absolute;inset:-16% -26%;z-index:-1;background:radial-gradient(ellipse at center,var(--g-scrim,transparent) 0%,transparent 68%);}
+.og-lab{margin:0 0 .5em;font-size:calc(var(--sw) * .03);line-height:1.5;font-weight:600;letter-spacing:.02em;color:var(--g-lab);text-shadow:var(--g-sh);}
+.og-name{margin:0;font-size:calc(var(--sw) * .05 * var(--g-k,1));line-height:1.55;font-weight:700;color:var(--g-ink);text-shadow:var(--g-sh);overflow-wrap:break-word;max-width:100%;}
+.og-name.og-ph{opacity:.7;font-weight:500;}
+.og-line{display:block;width:52%;height:1px;margin-top:.9em;background:linear-gradient(90deg,transparent,var(--g-lab),transparent);}
+.oc-s-gate .oc-inner{max-width:none;width:100%;justify-content:flex-end;padding:0 24px calc(env(safe-area-inset-bottom,0px) + max(6vh,30px));}
+.oc-s-gate .oc-btn{background:var(--g-btn);color:var(--g-btn-ink);padding:13px 46px;border:1.5px solid rgba(255,255,255,.55);box-shadow:0 8px 22px rgba(0,0,0,.32),0 0 0 4px rgba(255,255,255,.16);}
+.oc-s-gate .oc-btn .oc-km{font-size:18px;letter-spacing:.02em;}
+.oc-s-gate .oc-hint{color:var(--g-hint);opacity:.95;text-shadow:var(--g-sh);}
+.open-cover.opening .og-stage{transform:translate(-50%,-50%) scale(1.6);opacity:0;}
+@media(prefers-reduced-motion:reduce){.og-stage{transition:none;}}`
+};
 COVER_STYLES.tap = {
   label:"ចុចដើម្បីបើក", finishMs:1500,
   icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>',

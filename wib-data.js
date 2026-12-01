@@ -289,7 +289,7 @@ const SEAL_BUTTONS = {
 };
 const SEAL_BTN_STYLES = ["door","curtain","lock","rings","lotus","heart"];   // អេក្រង់បើកបែបដើម ៦ (ត្រាជំនួសប៊ូតុង)
 const SEAL_ALL_STYLES = SEAL_BTN_STYLES.concat(["seal","tap"]);              // ត្រាប្រើបានគ្រប់ ៨ (ស្រោមសំបុត្រ + ចុចបើក ក៏ប្រើដែរ)
-const ASSET_VERSION = "5";   // ប្តូរលេខនេះ (2, 3 …) ពេលជំនួសរូបថ្មី ដើម្បីបំបាត់ cache
+const ASSET_VERSION = "6";   // ប្តូរលេខនេះ (2, 3 …) ពេលជំនួសរូបថ្មី ដើម្បីបំបាត់ cache
 function assetBase(){
   if(ASSET_BASE_OVERRIDE) return ASSET_BASE_OVERRIDE;
   try{ return new URL("./", location.href).href; }catch(e){ return "./"; }

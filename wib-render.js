@@ -80,6 +80,7 @@ function coverPreloadLinks_(s){
       if(sp0 && SEAL_ALL_STYLES.indexOf(k0) >= 0) urls.push(lySealUrls_(sp0.file, sp0.legacy)[0]); }
     if(ly){
       if(s.blockFrame && s.blockFrame !== "none" && hasOwn(BLOCK_FRAMES, s.blockFrame)) urls.push(blockFrameUrl_(s.blockFrame));
+      if(ly.art && ly.art.gate && ly.art.gate.file && s.openStyle === "gate") { urls.push(lyUrl_(ly.art.gate.file)); if(ly.art.gate.tint) urls.push(lyUrl_(ly.art.gate.tint)); }   // l5 gate picture
     }else{
       const key = hasOwn(COVER_STYLES, s.openStyle) ? s.openStyle : "door";
       const iu = (COVER_IMG_STYLES[key] && !s.__noCoverImg) ? coverImgFor_(key, s) : null;
@@ -108,7 +109,9 @@ function buildMusicParts(s){
   const sealSp = (SEAL_BTN_STYLES.indexOf(key) >= 0) ? lySealSpec_(s) : null;
 
   const namesHtml = (names && p.names !== false) ? `<p class="oc-names display oc-fade">${names}</p>` : "";
-  const capHtml = (g && !p.genericBtn)
+  const capHtml = p.btnKm   // a screen can give its own button words (l5 gate: «បើកចូល» / Enter)
+    ? `<span class="oc-km">${p.btnKm}</span><span class="oc-en">${p.btnEn || ""}</span>`
+    : (g && !p.genericBtn)
     ? `<span class="oc-km">ជូនចំពោះ ${g}</span><span class="oc-en">Dear ${g}</span>`
     : `<span class="oc-km">ចុចដើម្បីបើកធៀបអញ្ជើញ</span><span class="oc-en">Tap to open your invitation</span>`;
   const btnHtml = sealSp
