@@ -6,7 +6,7 @@
 const TRANSLATE_ENDPOINT = "https://wib-translate.konkhmer406424.workers.dev";   // ==== REPLACE with your Worker URL (no trailing /) ====
 const TR_PAIRS = [   // [Khmer field, English field, type]
   ["groomName", "groomNameEn", "person"], ["brideName", "brideNameEn", "person"],
-  ["eyebrow", "eyebrowEn", "text"], ["welcomeText", "welcomeTextEn", "text"],
+  ["heroTitle", "heroTitleEn", "text"], ["eyebrow", "eyebrowEn", "text"], ["welcomeText", "welcomeTextEn", "text"],
   ["host1F", "host1FEn", "parent"], ["host1M", "host1MEn", "parent"], ["host2F", "host2FEn", "parent"], ["host2M", "host2MEn", "parent"],
   ["venueName", "venueNameEn", "place"], ["venueAddr", "venueAddrEn", "address"], ["thanksText", "thanksTextEn", "text"]
 ];

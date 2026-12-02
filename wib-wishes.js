@@ -30,14 +30,14 @@ function wishesHtml_(s){
   const css = `<style>
 #wishSec{padding:30px 0;}
 #wishSec .wbox{text-align:left;font-style:normal;}
-#wishSec .wform{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin:0 0 18px;}
+#wishSec .wform{background:color-mix(in srgb,var(--card) 42%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:var(--radius);padding:18px;margin:0 0 18px;}
 #wishSec button{border:1px solid var(--accent-1);background:transparent;color:inherit;border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer;font-style:normal;}
 #wishSec .go{background:var(--accent-1);color:#fff;width:100%;margin-top:8px;padding:11px;font-weight:700;font-size:15px;}
 #wishSec .go:disabled{opacity:.6;cursor:default;}
 #wishSec .go.s{width:auto;margin:0;padding:5px 14px;font-size:13px;}
-#wishSec input,#wishSec textarea{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px 12px;border:1px solid #ccc;border-radius:12px;font:inherit;font-size:16px;background:#fff;color:#222;}
+#wishSec input,#wishSec textarea{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px 12px;border:1px solid #ccc;border-radius:12px;font:inherit;font-size:16px;background:rgba(255,255,255,.82);color:#222;}
 #wishSec .row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center;}
-#wishSec .wl{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin:0 0 10px;}
+#wishSec .wl{background:color-mix(in srgb,var(--card) 42%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:var(--radius);padding:14px 16px;margin:0 0 10px;}
 #wishSec .wl.rp{border-left:3px solid var(--accent-1);}
 #wishSec .wl.hid{opacity:.55;}
 #wishSec .wn{display:block;font-weight:700;font-size:1.05em;color:var(--accent-1);}

@@ -135,6 +135,17 @@
       </div>
       <label class="chk-row"><input type="checkbox" id="nameSplit"><span>ឥទ្ធិពលអក្សរលើឈ្មោះនីមួយៗដាច់ពីគ្នា (កូនកម្លោះ និងកូនក្រមុំ ដូចគ្នា រួមទាំងស្រមោលឆ្លុះ)</span></label>
       <div class="row2">
+        <div class="field"><label>ពាក្យមង្គលធំលើគេ (ឧ. មង្គលអាពាហ៍ពិពាហ៍)</label>
+          <p class="photo-hint" style="margin:-4px 0 8px;">អក្សរធំដូចក្បាលផ្នែកផ្សេងៗ — ទុកទទេ = ប្រើពាក្យលំនាំដើមរបស់ layout (l1)</p>
+          <div class="template-row" id="tpl-heroTitle-km"></div>
+          <textarea id="heroTitle" class="one-line" rows="1" placeholder="ឧ. មង្គលអាពាហ៍ពិពាហ៍"></textarea></div>
+        <div class="field"><label>Main Wedding Title</label>
+          <p class="photo-hint" style="margin:-4px 0 8px;">Large heading at the very top</p>
+          <div class="template-row" id="tpl-heroTitle-en"></div>
+          <textarea id="heroTitleEn" class="one-line" rows="1" placeholder="e.g. Wedding Ceremony"></textarea></div>
+      </div>
+      <label class="chk-row"><input type="checkbox" id="heroTitleOff"><span>លាក់ពាក្យមង្គលធំលើគេ</span></label>
+      <div class="row2">
         <div class="field"><label>ពាក្យអញ្ជើញខ្លីៗ (Eyebrow)</label>
           <p class="photo-hint" style="margin:-4px 0 8px;">ជ្រើសរើសគំរូ ឬសរសេរខ្លួនឯង</p>
           <div class="template-row" id="tpl-eyebrow-km"></div>
@@ -184,6 +195,12 @@
         <div class="field"><label>Bride's Mother</label><input type="text" id="host2MEn" placeholder="e.g. Mrs. Kim Sophal"></div>
       </div>
       <label class="chk-row" style="margin-top:6px;"><input type="checkbox" id="hostsSplit"><span>បំបែកឪពុកម្តាយជាពីរប្លុក (ខាងកូនកម្លោះ · ខាងកូនក្រមុំ)</span></label>
+      <div class="field" style="margin-top:8px;"><label>ទីតាំងឪពុកម្តាយ</label>
+        <select id="hostsTop">
+          <option value="auto">តាម layout (លំនាំដើម)</option>
+          <option value="on">បើក — ដាក់នៅផ្នែកលើ (គ្រប់ layout និងពេលគ្មាន layout)</option>
+          <option value="off">បិទ — ដាក់ក្នុងផ្នែកស្វាគមន៍ខាងក្រោម</option>
+        </select></div>
     </fieldset>
 
     <fieldset>

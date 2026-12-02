@@ -393,10 +393,19 @@ function buildSection(s, t, lang){
     : `<div class="hosts">${escapeHtml(host1)}<br>${escapeHtml(host2)}</div>`;
   // Picture-less layouts (kind "none", e.g. l1): parents + invitation text sit at the top of the hero (above the names), like a printed card.
   // Any other layout can opt in with  hostsTop:true  (or opt out of kind "none" with  hostsTop:false)  in its wib-layout-lN.js.
-  const topHosts = !!(lyOn && (lyOn.hostsTop === true || (lyOn.kind === "none" && lyOn.hostsTop !== false)));
+  const hostsTopMode = (s.hostsTop === "on" || s.hostsTop === "off") ? s.hostsTop : "auto";   // builder choice: auto = follow the layout · on = parents at the top of every layout (also with no layout) · off = never
+  const topHosts = hostsTopMode === "on" ? true : (hostsTopMode === "off" ? false : !!(lyOn && (lyOn.hostsTop === true || (lyOn.kind === "none" && lyOn.hostsTop !== false))));
   const hasHostsTop = !!((host1 || host2) && topHosts), hasWelcomeTop = !!(topHosts && (welcome || "").trim());
-  const hostsTopHtml = (hasHostsTop || hasWelcomeTop)
-    ? `<div class="hero-hosts">${hasHostsTop ? hostsHtml : ""}${(hasHostsTop && hasWelcomeTop) ? `<div class="hero-hosts-rule"></div>` : ""}${hasWelcomeTop ? `<p class="hero-invite">${escapeHtml(welcome)}</p>` : ""}</div>` : "";
+  // the short invitation line (eyebrow) travels with the top block, so "សូមគោរពអញ្ជើញ…" sits right above the invitation text ("ក្នុងឱកាសដ៏…")
+  const eyebrowP = `<p class="eyebrow">${escapeHtml(eyebrow)}</p>`;
+  const hasTopBlock = !!(hasHostsTop || hasWelcomeTop);
+  const eyebrowInTop = !!(hasTopBlock && String(eyebrow || "").trim());
+  const hostsTopHtml = hasTopBlock
+    ? `<div class="hero-hosts">${hasHostsTop ? hostsHtml : ""}${(hasHostsTop && (eyebrowInTop || hasWelcomeTop)) ? `<div class="hero-hosts-rule"></div>` : ""}${eyebrowInTop ? eyebrowP : ""}${hasWelcomeTop ? `<p class="hero-invite">${escapeHtml(welcome)}</p>` : ""}</div>` : "";
+  // big wedding title above everything in the hero (like the section headings); a layout can ship a default (l1)
+  const heroTitleOwn = String(isKm ? (s.heroTitle || "") : (s.heroTitleEn || s.heroTitle || "")).trim();
+  const heroTitleTxt = s.heroTitleOff ? "" : (heroTitleOwn || (lyOn && lyOn.heroTitle ? String(lyOn.heroTitle[lang] || "") : ""));
+  const heroTitleHtml = heroTitleTxt ? `<h2 class="section-title display hero-title">${escapeHtml(heroTitleTxt)}</h2>` : "";
   const secWelcome   = (!topHosts && (isPrev || hasWelcome))   ? `<section data-nav="welcome"><div class="wrap"><div class="welcome">
 <p>${escapeHtml(welcome)}</p>
 ${hostsHtml}
@@ -477,7 +486,7 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
   return `<section id="section${suf}" class="lang-section lang-${lang}" style="display:${isKm ? "block" : "none"}">
 <p class="guest-line" id="guestLine${suf}"${guestLineAttrs}>${escapeHtml(guestLineText)}</p>
 <section class="${heroClass}${lyOn ? " ly-hero ly-" + lyOn.id : ""}" data-nav="home"${heroStyle}>${heroLayers}${lyp.pre}
-<p class="eyebrow">${escapeHtml(eyebrow)}</p>${hostsTopHtml}${lyp.mid}
+${heroTitleHtml}${eyebrowInTop ? "" : eyebrowP}${hostsTopHtml}${lyp.mid}
 ${namesHtml}
 <p class="hero-date">${heroDateHtml}</p>${lyp.post}
 </section>
@@ -984,13 +993,13 @@ function buildSectionNav_(s){
   const pick = L => ({ home:L.navHome, welcome:L.navWelcome, countdown:L.navCountdown, program:L.navProgram, dress:L.navDress, gallery:L.navGallery, video:L.navVideo, venue:L.navVenue, contacts:L.navContacts, gift:L.navGift, thanks:L.navThanks, wishes:L.navWishes, menu:L.navMenu });
   const cfg = { km: pick(LABELS.km), en: pick(LABELS.en) };
   const css = `<style>
-.sn{position:fixed;left:50%;bottom:calc(var(--lt-bar-h,0px) + 18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);z-index:110;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;font-style:normal;}
-.sn.on{opacity:1;pointer-events:auto;transform:translate(-50%,0);}
+.sn{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(var(--lt-bar-h,0px) + 18px + env(safe-area-inset-bottom,0px));transform:translate(0,14px);z-index:110;display:flex;flex-direction:column;align-items:flex-start;gap:8px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;font-style:normal;}
+.sn.on{opacity:1;pointer-events:auto;transform:translate(0,0);}
 .sn-btn{display:flex;align-items:center;gap:8px;max-width:min(60vw,250px);border:1px solid color-mix(in srgb,var(--accent-2) 65%,transparent);background:var(--accent-1);color:#fff;border-radius:999px;padding:10px 16px;font:600 14px/1.25 var(--body-font);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent;}
 .sn-btn svg{width:14px;height:14px;flex:none;transition:transform .25s ease;}
 .sn.open .sn-btn svg{transform:rotate(180deg);}
 .sn-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.sn-menu{min-width:190px;max-width:min(80vw,300px);max-height:min(56vh,420px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:16px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.3);}
+.sn-menu{min-width:190px;max-width:min(80vw,300px);max-height:min(56vh,420px);overflow:auto;background:color-mix(in srgb,var(--card) 52%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);color:var(--ink);border:1px solid color-mix(in srgb,var(--border) 70%,transparent);border-radius:16px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.22);}
 .sn-menu[hidden]{display:none;}
 .sn-item{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:500 15px/1.3 var(--body-font);padding:10px 14px;border-radius:10px;cursor:pointer;}
 .sn-item:hover{background:color-mix(in srgb,var(--accent-1) 14%,transparent);}
@@ -1157,6 +1166,9 @@ section{padding:30px 0;}
 .hero-hosts .hosts{margin-top:4px;font-size:16px;}
 .hero-hosts-rule{width:min(46%,200px);height:1px;margin:18px auto 16px;background:linear-gradient(90deg,transparent,var(--accent-2),transparent);}
 .hero-invite{margin:0;font-size:17px;line-height:1.9;color:var(--ink);}
+.hero .hero-title{margin:0 0 22px;position:relative;z-index:1;}
+.hero.has-cover .hero-title{background:none !important;-webkit-text-fill-color:#fff !important;color:#fff !important;text-shadow:0 0 3px rgba(0,0,0,.8), 0 2px 10px rgba(0,0,0,.75);}
+.hero-hosts .eyebrow{margin:0 0 6px;}
 [data-nav]{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 58px);}
 @media(max-width:330px){.hosts-split{grid-template-columns:1fr;}.hosts-split .host-side + .host-side{border-left:0;border-top:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-top:12px;padding-top:12px;}}
 

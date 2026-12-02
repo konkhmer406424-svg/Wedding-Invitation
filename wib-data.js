@@ -737,6 +737,10 @@ const MUSIC_BTN_CSS = `
 
 
 const TEMPLATES = {
+  heroTitle:{
+    km:["មង្គលអាពាហ៍ពិពាហ៍","សិរីសួស្តីអាពាហ៍ពិពាហ៍","សិរីមង្គលអាពាហ៍ពិពាហ៍"],
+    en:["Wedding Ceremony","Wedding Invitation","The Wedding Of"]
+  },
   eyebrow:{
     km:[
       "សូមគោរពអញ្ជើញអ្នកមកចូលរួមព្រឹត្តិការណ៍ដ៏មានតម្លៃមួយនេះ",
@@ -867,6 +871,7 @@ const defaultState = {
   sealBtn:"none", sealSize:0,
   flowerSet:"set1",   // ប្រភេទផ្កា របស់ layout ដែលមាន sets (l5): set1 | set2 | set3
   groomName:"", brideName:"",
+  heroTitle:"", heroTitleEn:"", heroTitleOff:false, hostsTop:"auto",
   eyebrow:"",
   groomNameEn:"", brideNameEn:"",
   eyebrowEn:"",
@@ -1044,6 +1049,8 @@ function migrateStyle_(s){
   s.lyColor = s.lyColor === "theme" ? "theme" : "layout";      // layout: the layout's own colours · theme: the colour chosen in the Style tab
   s.nameSplit = s.nameSplit !== false;     // groom and bride names in two colours
   s.hostsSplit = s.hostsSplit !== false;   // parents in two blocks (groom's side | bride's side)
+  s.hostsTop = (s.hostsTop === "on" || s.hostsTop === "off") ? s.hostsTop : "auto";   // parents at the top of the invitation: auto (per layout) | on (every layout) | off
+  s.heroTitleOff = !!s.heroTitleOff;
   s.lyOpen = s.lyOpen === "classic" ? "classic" : "layout";    // layout: the layout's own opening screen · classic: the one chosen in the Style tab
   s.coverBlur = num(s.coverBlur, 0, 40, 22); s.coverFocusX = num(s.coverFocusX, 0, 100, 50);
   s.coverFocusY = num(s.coverFocusY, 0, 100, 35); s.coverSharp = num(s.coverSharp, 30, 95, 60);

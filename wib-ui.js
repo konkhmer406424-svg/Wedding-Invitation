@@ -1368,6 +1368,8 @@ function restoreGuestFilesUI(){
 
 function buildTemplateChips(){
   const specs = [
+    { id:"tpl-heroTitle-km", items:TEMPLATES.heroTitle.km, target:"heroTitle", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
+    { id:"tpl-heroTitle-en", items:TEMPLATES.heroTitle.en, target:"heroTitleEn", toggleLabel:"Show templates", hideLabel:"Hide templates" },
     { id:"tpl-eyebrow-km", items:TEMPLATES.eyebrow.km, target:"eyebrow", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
     { id:"tpl-eyebrow-en", items:TEMPLATES.eyebrow.en, target:"eyebrowEn", toggleLabel:"Show templates", hideLabel:"Hide templates" },
     { id:"tpl-welcome-km", items:TEMPLATES.welcomeText.km, target:"welcomeText", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
@@ -1476,7 +1478,7 @@ function buildTimelineTemplates(){
 function bindSimpleFields(){
   const map = {
     groomName:"groomName", brideName:"brideName", eyebrow:"eyebrow",
-    groomNameEn:"groomNameEn", brideNameEn:"brideNameEn", eyebrowEn:"eyebrowEn",
+    groomNameEn:"groomNameEn", brideNameEn:"brideNameEn", eyebrowEn:"eyebrowEn", heroTitle:"heroTitle", heroTitleEn:"heroTitleEn",
     eventDate:"eventDate", startTime:"startTime",
     welcomeText:"welcomeText", host1F:"host1F", host1M:"host1M", host2F:"host2F", host2M:"host2M",
     welcomeTextEn:"welcomeTextEn", host1FEn:"host1FEn", host1MEn:"host1MEn", host2FEn:"host2FEn", host2MEn:"host2MEn",
@@ -1492,6 +1494,8 @@ function bindSimpleFields(){
     cb.checked = state[id] !== false;
     cb.onchange = () => { state[id] = cb.checked; update(); };
   });
+  { const cb = $("heroTitleOff"); if(cb){ cb.checked = !!state.heroTitleOff; cb.onchange = () => { state.heroTitleOff = cb.checked; update(); }; } }   // hide the big wedding title
+  { const sel = $("hostsTop"); if(sel){ sel.value = state.hostsTop || "auto"; sel.onchange = () => { state.hostsTop = sel.value; update(); }; } }   // parents at the top: auto | on | off
   Object.entries(map).forEach(([id,key]) => {
     const el = $(id);
     el.value = state[key] || "";
@@ -1681,7 +1685,7 @@ function normalizeImported(raw){
   const s = JSON.parse(JSON.stringify(defaultState));
   const r = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
   legacyFill_(r);
-  ["groomName","brideName","eyebrow","groomNameEn","brideNameEn","eyebrowEn","welcomeText","host1","host2","host1F","host1M","host2F","host2M","host1FEn","host1MEn","host2FEn","host2MEn",
+  ["groomName","brideName","eyebrow","groomNameEn","brideNameEn","eyebrowEn","heroTitle","heroTitleEn","welcomeText","host1","host2","host1F","host1M","host2F","host2M","host1FEn","host1MEn","host2FEn","host2MEn",
    "welcomeTextEn","thanksText","thanksTextEn","host1En","host2En","venueName","venueAddr","venueNameEn","venueAddrEn","coverPhotoName"
   ].forEach(k => { s[k] = bkStr(r[k], 20000); });
   s.venueMapLink = /^https?:\/\/\S+$/i.test(bkStr(r.venueMapLink, 2000).trim()) ? bkStr(r.venueMapLink, 2000).trim() : "";
@@ -1698,6 +1702,7 @@ function normalizeImported(raw){
   if(typeof r.enLang === "boolean") s.enLang = r.enLang;
   if(typeof r.wishKey === "string") s.wishKey = r.wishKey.slice(0, 40);
   s.nameSplit = r.nameSplit !== false; s.hostsSplit = r.hostsSplit !== false;
+  s.hostsTop = (r.hostsTop === "on" || r.hostsTop === "off") ? r.hostsTop : "auto"; s.heroTitleOff = !!r.heroTitleOff;
   s.eventDate = /^\d{4}-\d{2}-\d{2}$/.test(r.eventDate || "") ? r.eventDate : "";
   s.startTime = /^\d{2}:\d{2}$/.test(r.startTime || "") ? r.startTime : "";
   const list = (v, keys) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === "object").slice(0, 200)
