@@ -97,6 +97,7 @@ const LABELS = {
     giftTitle:"ចំណងដៃ", giftSub:"ស្កេន KHQR ដោយកម្មវិធីធនាគារ ដើម្បីផ្ញើចំណងដៃជូនគូស្វាមីភរិយា", giftGroom:"ខាងកូនកម្លោះ", giftBride:"ខាងកូនក្រមុំ",
     dressTitle:"ពណ៌សម្លៀកបំពាក់", dressSub:"ភ្ញៀវអាចរៀបចំសម្លៀកបំពាក់តាមពណ៌ខាងក្រោម",
     giftSave:"⬇ រក្សាទុករូប KHQR", thanksTitle:"សេចក្ដីថ្លែងអំណរគុណ និងសូមអភ័យទោស", giftHint:"ប្រើទូរស័ព្ទតែមួយ? រក្សាទុករូបនេះ រួចបើកក្នុងកម្មវិធីធនាគារ ដើម្បីស្កេនពីរូបភាព",
+    navHome:"ទំព័រដើម", navMenu:"ម៉ឺនុយ", navWelcome:"ការអញ្ជើញ", navCountdown:"រាប់ថយក្រោយ", navProgram:"កម្មវិធី", navDress:"ពណ៌សម្លៀកបំពាក់", navGallery:"រូបភាព", navVideo:"វិឌីអូ", navVenue:"ទីតាំង", navContacts:"ទំនាក់ទំនង", navGift:"ចំណងដៃ", navThanks:"អរគុណ", navWishes:"សារជូនពរ",
     toggleKm:"ខ្មែរ", toggleEn:"English" },
   en:{ countdownTitle:"Countdown", countdownSub:"Time remaining until our special day",
     days:"Days", hours:"Hours", minutes:"Minutes", seconds:"Seconds", congrats:"Congratulations!",
@@ -107,6 +108,7 @@ const LABELS = {
     giftTitle:"Wedding Gift", giftSub:"Scan the KHQR with your banking app to send a gift to the couple", giftGroom:"Groom's Side", giftBride:"Bride's Side",
     dressTitle:"Dress Colours", dressSub:"Guests are warmly invited to dress in these colours",
     giftSave:"⬇ Save KHQR image", thanksTitle:"Gratitude & Humble Apology", giftHint:"On the same phone? Save this image, then scan it from your banking app's gallery.",
+    navHome:"Home", navMenu:"Menu", navWelcome:"Invitation", navCountdown:"Countdown", navProgram:"Program", navDress:"Dress code", navGallery:"Gallery", navVideo:"Video", navVenue:"Location", navContacts:"Contact", navGift:"Gift", navThanks:"Thanks", navWishes:"Wishes",
     toggleKm:"ខ្មែរ", toggleEn:"English" }
 };
 

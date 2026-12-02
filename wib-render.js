@@ -391,11 +391,17 @@ function buildSection(s, t, lang){
   const hostsHtml = (s.hostsSplit !== false && (host1 || host2))
     ? `<div class="hosts hosts-split${(host1 && host2) ? "" : " one"}">${host1 ? `<div class="host-side host-g"><div class="host-label">${L.hostG}</div><div class="host-names">${hostLines(host1F, host1M)}</div></div>` : ""}${host2 ? `<div class="host-side host-b"><div class="host-label">${L.hostB}</div><div class="host-names">${hostLines(host2F, host2M)}</div></div>` : ""}</div>`
     : `<div class="hosts">${escapeHtml(host1)}<br>${escapeHtml(host2)}</div>`;
-  const secWelcome   = (isPrev || hasWelcome)   ? `<section><div class="wrap"><div class="welcome">
+  // Picture-less layouts (kind "none", e.g. l1): parents + invitation text sit at the top of the hero (above the names), like a printed card.
+  // Any other layout can opt in with  hostsTop:true  (or opt out of kind "none" with  hostsTop:false)  in its wib-layout-lN.js.
+  const topHosts = !!(lyOn && (lyOn.hostsTop === true || (lyOn.kind === "none" && lyOn.hostsTop !== false)));
+  const hasHostsTop = !!((host1 || host2) && topHosts), hasWelcomeTop = !!(topHosts && (welcome || "").trim());
+  const hostsTopHtml = (hasHostsTop || hasWelcomeTop)
+    ? `<div class="hero-hosts">${hasHostsTop ? hostsHtml : ""}${(hasHostsTop && hasWelcomeTop) ? `<div class="hero-hosts-rule"></div>` : ""}${hasWelcomeTop ? `<p class="hero-invite">${escapeHtml(welcome)}</p>` : ""}</div>` : "";
+  const secWelcome   = (!topHosts && (isPrev || hasWelcome))   ? `<section data-nav="welcome"><div class="wrap"><div class="welcome">
 <p>${escapeHtml(welcome)}</p>
 ${hostsHtml}
 </div></div></section>` : "";
-  const secCountdown = (isPrev || hasCountdown) ? `<section><div class="wrap">
+  const secCountdown = (isPrev || hasCountdown) ? `<section data-nav="countdown"><div class="wrap">
 <h2 class="section-title display">${L.countdownTitle}</h2>
 <p class="section-sub">${L.countdownSub}</p>
 ${calHtml}
@@ -406,22 +412,22 @@ ${calHtml}
 <div class="cd-unit"><div class="cd-num" id="cd-s${suf}">00</div><div class="cd-label">${L.seconds}</div></div>
 </div>${hasCountdown ? `<div class="cal-wrap"><button class="cal-btn" type="button" data-lang="${lang}">${L.calBtn}</button></div>` : ""}</div></section>` : "";
   const secCalOnly   = (!isPrev && !hasCountdown && calHtml) ? `<section><div class="wrap">${calHtml}</div></section>` : "";
-  const secProgram   = (isPrev || hasProgram)   ? `<section><div class="wrap">
+  const secProgram   = (isPrev || hasProgram)   ? `<section data-nav="program"><div class="wrap">
 <h2 class="section-title display">${L.programTitle}</h2>
 <p class="section-sub">${displayDate}</p>
 <div class="timeline">${timelineHtml}</div>
 </div></section>` : "";
-  const secGallery   = (isPrev || hasGallery)   ? `<section><div class="wrap">
+  const secGallery   = (isPrev || hasGallery)   ? `<section data-nav="gallery"><div class="wrap">
 <h2 class="section-title display">${L.galleryTitle}</h2>
 <p class="section-sub">${L.gallerySub}</p>
 <div class="${galleryCls}">${galleryOut}</div>
 </div></section>` : "";
-  const secVideo     = videoInfo ? `<section><div class="wrap">
+  const secVideo     = videoInfo ? `<section data-nav="video"><div class="wrap">
 <h2 class="section-title display">${L.videoTitle}</h2>
 <p class="section-sub">${L.videoSub}</p>
 <div class="vid-block">${buildVideoHtml(videoInfo, lang)}</div>
 </div></section>` : "";
-  const secVenue     = (isPrev || hasVenue)     ? `<section><div class="wrap">
+  const secVenue     = (isPrev || hasVenue)     ? `<section data-nav="venue"><div class="wrap">
 <h2 class="section-title display">${L.venueTitle}</h2>
 <div class="venue-card">
 <p class="venue-name display">${escapeHtml(venueName)}</p>
@@ -430,7 +436,7 @@ ${mapPrev.html}
 ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" target="_blank" rel="noopener">${L.mapBtn}</a>` : ""}
 </div>
 </div></section>` : "";
-  const secContacts  = contactsHtml ? `<section><div class="wrap">
+  const secContacts  = contactsHtml ? `<section data-nav="contacts"><div class="wrap">
 <h2 class="section-title display">${L.contactsTitle}</h2>
 <p class="section-sub">${L.contactsSub}</p>
 <div class="contact-grid">${contactsHtml}</div>
@@ -438,7 +444,7 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
   // Owner's KHQR (wedding gift): groom's side / bride's side, each shown only when an image was uploaded
   const imgOk = v => typeof v === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v);
   const gifts = [["khqrGroom", L.giftGroom, "groom"], ["khqrBride", L.giftBride, "bride"]].filter(g => imgOk(s[g[0]]));
-  const secGift      = gifts.length ? `<section><div class="wrap">
+  const secGift      = gifts.length ? `<section data-nav="gift"><div class="wrap">
 <h2 class="section-title display">${L.giftTitle}</h2>
 <p class="section-sub">${L.giftSub}</p>
 <div class="gift-grid">${gifts.map(g => `<div class="gift-card"><p class="gift-who">${g[1]}</p><img class="gift-qr" src="${s[g[0]]}" alt="KHQR">
@@ -451,13 +457,13 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
     if(!cols.length) return "";
     return `<div class="dress-row"><p class="dress-label">${escapeHtml(cat[lang])}</p><div class="dress-dots">${cols.map(x => `<div class="dress-dot"><span style="background:${x}"></span><small>${escapeHtml(dressColorName(x, lang))}</small></div>`).join("")}</div></div>`;
   }).join("");
-  const secDress     = dressRows ? `<section><div class="wrap">
+  const secDress     = dressRows ? `<section data-nav="dress"><div class="wrap">
 <h2 class="section-title display">${L.dressTitle}</h2>
 <p class="section-sub">${L.dressSub}</p>
 <div class="dress-card">${dressRows}</div>
 </div></section>` : "";
   // Gratitude & humble apology: optional, shown only when the owner wrote something (last block before the footer)
-  const secThanks    = (thanksNote || "").trim() ? `<section><div class="wrap">
+  const secThanks    = (thanksNote || "").trim() ? `<section data-nav="thanks"><div class="wrap">
 <h2 class="section-title display">${L.thanksTitle}</h2>
 <div class="welcome thanks-note"><p>${escapeHtml(thanksNote)}</p></div>
 </div></section>` : "";
@@ -470,8 +476,8 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
   const lyp = lyHeroParts_(s, lang, { rawCover, artUrls: galleryArtUrls(s) });
   return `<section id="section${suf}" class="lang-section lang-${lang}" style="display:${isKm ? "block" : "none"}">
 <p class="guest-line" id="guestLine${suf}"${guestLineAttrs}>${escapeHtml(guestLineText)}</p>
-<section class="${heroClass}${lyOn ? " ly-hero ly-" + lyOn.id : ""}"${heroStyle}>${heroLayers}${lyp.pre}
-<p class="eyebrow">${escapeHtml(eyebrow)}</p>${lyp.mid}
+<section class="${heroClass}${lyOn ? " ly-hero ly-" + lyOn.id : ""}" data-nav="home"${heroStyle}>${heroLayers}${lyp.pre}
+<p class="eyebrow">${escapeHtml(eyebrow)}</p>${hostsTopHtml}${lyp.mid}
 ${namesHtml}
 <p class="hero-date">${heroDateHtml}</p>${lyp.post}
 </section>
@@ -973,6 +979,86 @@ function buildOgMeta_(s, ly){
     + (og ? `<meta property="og:image" content="${e(og)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : "")
     + `<meta name="twitter:card" content="${og ? "summary_large_image" : "summary"}"><meta name="description" content="${e(desc)}">`;
 }
+// ---------- Section dropdown (bottom-centre pill): hidden at the top; once the guest scrolls it shows the section being read, tap = list of sections to jump to ----------
+function buildSectionNav_(s){
+  const pick = L => ({ home:L.navHome, welcome:L.navWelcome, countdown:L.navCountdown, program:L.navProgram, dress:L.navDress, gallery:L.navGallery, video:L.navVideo, venue:L.navVenue, contacts:L.navContacts, gift:L.navGift, thanks:L.navThanks, wishes:L.navWishes, menu:L.navMenu });
+  const cfg = { km: pick(LABELS.km), en: pick(LABELS.en) };
+  const css = `<style>
+.sn{position:fixed;left:50%;bottom:calc(var(--lt-bar-h,0px) + 18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,14px);z-index:110;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;font-style:normal;}
+.sn.on{opacity:1;pointer-events:auto;transform:translate(-50%,0);}
+.sn-btn{display:flex;align-items:center;gap:8px;max-width:min(60vw,250px);border:1px solid color-mix(in srgb,var(--accent-2) 65%,transparent);background:var(--accent-1);color:#fff;border-radius:999px;padding:10px 16px;font:600 14px/1.25 var(--body-font);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28);-webkit-tap-highlight-color:transparent;}
+.sn-btn svg{width:14px;height:14px;flex:none;transition:transform .25s ease;}
+.sn.open .sn-btn svg{transform:rotate(180deg);}
+.sn-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sn-menu{min-width:190px;max-width:min(80vw,300px);max-height:min(56vh,420px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--border);border-radius:16px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.3);}
+.sn-menu[hidden]{display:none;}
+.sn-item{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:500 15px/1.3 var(--body-font);padding:10px 14px;border-radius:10px;cursor:pointer;}
+.sn-item:hover{background:color-mix(in srgb,var(--accent-1) 14%,transparent);}
+.sn-item.cur{background:var(--accent-1);color:#fff;}
+.sn.sn-en .sn-btn,.sn.sn-en .sn-item{font-family:var(--body-font-en);font-style:normal;}
+@media(prefers-reduced-motion:reduce){.sn,.sn-btn svg{transition:none;}}
+</style>`;
+  const html = `<div class="sn" id="secNav"><div class="sn-menu" id="snMenu" role="menu" hidden></div><button class="sn-btn" id="snBtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="sn-lbl" id="snLbl"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button></div>`;
+  const js = `<script>(function(){
+var LB=${JSON.stringify(cfg).replace(/</g, "\\u003c")};
+var sn=document.getElementById("secNav"),btn=document.getElementById("snBtn"),menu=document.getElementById("snMenu"),lbl=document.getElementById("snLbl");
+if(!sn||!btn||!menu) return;
+var items=[],ticking=false;
+function lang(){var e=document.getElementById("btn-en");return e&&e.classList.contains("active")?"en":"km";}
+function collect(){
+  items=[]; var r=document.getElementById("section-"+lang()); if(!r) return;
+  Array.prototype.forEach.call(r.querySelectorAll("[data-nav]"),function(el){
+    if(!el.getClientRects().length) return;
+    var k=el.getAttribute("data-nav"); items.push({k:k,el:el,t:LB[lang()][k]||k});
+  });
+}
+function isOpen(){return sn.classList.contains("open");}
+function close(){sn.classList.remove("open");menu.hidden=true;btn.setAttribute("aria-expanded","false");}
+function reduced(){try{return window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){return false;}}
+function currentIndex(){
+  var y=window.pageYOffset||document.documentElement.scrollTop||0, line=window.innerHeight*0.38, idx=0;
+  items.forEach(function(it,i){ if(it.el.getBoundingClientRect().top<=line) idx=i; });
+  if(window.innerHeight+y>=document.documentElement.scrollHeight-4) idx=items.length-1;
+  return idx;
+}
+function build(){
+  collect(); var cur=currentIndex(); menu.textContent="";
+  items.forEach(function(it,i){
+    var b=document.createElement("button"); b.type="button"; b.className="sn-item"+(i===cur?" cur":""); b.setAttribute("role","menuitem"); b.textContent=it.t;
+    b.onclick=function(){ close();
+      if(it.k==="home") window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"});
+      else it.el.scrollIntoView({behavior:reduced()?"auto":"smooth",block:"start"});
+    };
+    menu.appendChild(b);
+  });
+}
+function update(){
+  ticking=false; collect();
+  var y=window.pageYOffset||document.documentElement.scrollTop||0;
+  var show=y>120&&items.length>1&&!document.querySelector(".open-cover");
+  sn.classList.toggle("sn-en",lang()==="en");
+  if(items.length){ lbl.textContent=items[currentIndex()].t; }
+  sn.classList.toggle("on",show);
+  if(!show&&isOpen()) close();
+}
+function req(){ if(!ticking){ ticking=true; requestAnimationFrame(update); } }
+btn.addEventListener("click",function(e){
+  e.stopPropagation();
+  if(isOpen()){ close(); return; }
+  build(); menu.hidden=false; sn.classList.add("open"); btn.setAttribute("aria-expanded","true");
+  var c=menu.querySelector(".cur"); if(c&&c.scrollIntoView){ try{ c.scrollIntoView({block:"nearest"}); }catch(x){} }
+});
+document.addEventListener("click",function(e){ if(isOpen()&&!sn.contains(e.target)) close(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&isOpen()) close(); });
+window.addEventListener("scroll",req,{passive:true});
+window.addEventListener("resize",req);
+["btn-km","btn-en"].forEach(function(i){var b=document.getElementById(i);if(b)b.addEventListener("click",function(){close();setTimeout(update,60);});});
+window.addEventListener("load",function(){setTimeout(update,200);});
+update();
+})();<\/script>`;
+  return css + html + js;
+}
+
 function renderInvitation(s){
   const t = layoutTheme_(s);   // colour theme, or the layout's own palette
   const ly = layoutOf_(s);
@@ -1066,6 +1152,12 @@ section{padding:30px 0;}
 .host-label{font-size:.7em;font-weight:500;letter-spacing:.03em;color:var(--ink);opacity:.72;margin-bottom:6px;}
 .hosts-split .host-names{font-weight:600;line-height:1.55;color:var(--accent-1);}
 .host-line{display:block;}
+.hero-hosts{max-width:560px;margin:0 auto 24px;position:relative;z-index:1;}
+.hero-hosts .hosts-split{margin-top:4px;font-size:16px;}
+.hero-hosts .hosts{margin-top:4px;font-size:16px;}
+.hero-hosts-rule{width:min(46%,200px);height:1px;margin:18px auto 16px;background:linear-gradient(90deg,transparent,var(--accent-2),transparent);}
+.hero-invite{margin:0;font-size:17px;line-height:1.9;color:var(--ink);}
+[data-nav]{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 58px);}
 @media(max-width:330px){.hosts-split{grid-template-columns:1fr;}.hosts-split .host-side + .host-side{border-left:0;border-top:1px solid color-mix(in srgb,var(--accent-2) 55%,transparent);margin-top:12px;padding-top:12px;}}
 
 .countdown{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;}
@@ -1373,5 +1465,5 @@ ${taJs.init}
 ${frameFxJs}
 ${lbx.js}
 })();<\/script>
-${typeof wishesHtml_ === "function" ? wishesHtml_(s) : ""}</body></html>`;
+${typeof wishesHtml_ === "function" ? wishesHtml_(s) : ""}${buildSectionNav_(s)}</body></html>`;
 }
