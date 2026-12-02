@@ -16,7 +16,7 @@ window.WIB_LAYOUTS = window.WIB_LAYOUTS || {};
     swatch:"linear-gradient(135deg,#FFF8F5,#C76B84 60%,#D9A066)",
     palette:{ bg:"#FFF8F5", ink:"#4A2E2A", accent1:"#C76B84", accent2:"#D9A066", card:"#FFFFFF", border:"rgba(199,107,132,.25)" },
     hint:"",
-    heroTitle:{ km:"មង្គលអាពាហ៍ពិពាហ៍", en:"Wedding Ceremony" },   // ពាក្យធំលើគេ (កែ ឬលាក់បានក្នុង Builder)
+    heroTitle:{ km:"សិរីសួស្តីអាពាហ៍ពិពាហ៍", en:"Wedding Ceremony" },   // ពាក្យធំលើគេ (កែ ឬលាក់បានក្នុង Builder)
     art:{
       bg:   { file:IMG+"background/bg.webp",       mode:"tint", color:"accent2", opacity:0.20 },
       // ស៊ុមទំព័រអញ្ជើញ (បន្ទាប់ពីចុចបើករួច)
