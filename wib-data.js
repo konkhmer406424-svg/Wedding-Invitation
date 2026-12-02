@@ -738,7 +738,7 @@ const MUSIC_BTN_CSS = `
 
 const TEMPLATES = {
   heroTitle:{
-    km:["មង្គលអាពាហ៍ពិពាហ៍","សិរីសួស្តីអាពាហ៍ពិពាហ៍","សិរីមង្គលអាពាហ៍ពិពាហ៍"],
+    km:["សិរីសួស្តីអាពាហ៍ពិពាហ៍","មង្គលអាពាហ៍ពិពាហ៍","សិរីមង្គលអាពាហ៍ពិពាហ៍"],
     en:["Wedding Ceremony","Wedding Invitation","The Wedding Of"]
   },
   eyebrow:{

@@ -109,6 +109,10 @@ function buildMusicParts(s){
   const sealSp = (SEAL_BTN_STYLES.indexOf(key) >= 0) ? lySealSpec_(s) : null;
 
   const namesHtml = (names && p.names !== false) ? `<p class="oc-names display oc-fade">${names}</p>` : "";
+  // the big wedding title on the opening screen — every opening style, with or without a layout (the layout seal / tap screens already draw it themselves)
+  const wTitle = (typeof lyHeroTitleText_ === "function") ? lyHeroTitleText_(s, "km") : "";
+  const alreadyT = [p.top, p.mid, p.behind, p.after].join("").indexOf("ly-cover-title") >= 0;
+  const wTitleHtml = (wTitle && !alreadyT) ? `<style>.oc-names.oc-wtitle{font-size:clamp(18px,5.4vw,28px);line-height:1.4;margin:0 0 10px;}</style><p class="oc-names oc-wtitle display oc-fade">${escapeHtml(wTitle)}</p>` : "";
   const capHtml = p.btnKm   // a screen can give its own button words (l5 gate: «បើកចូល» / Enter)
     ? `<span class="oc-km">${p.btnKm}</span><span class="oc-en">${p.btnEn || ""}</span>`
     : (g && !p.genericBtn)
@@ -130,7 +134,7 @@ function buildMusicParts(s){
   <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
 </button></div>` : "";
   const html = musicHtml + `
-<div class="open-cover oc-s-${key}" id="openCover" role="dialog" aria-modal="true" aria-label="Open invitation"${previewAttr}>${deco.bg}${p.behind || ""}<div class="oc-inner">${p.top || ""}${namesHtml}${p.mid || ""}${btnHtml}${p.after || ""}${hintHtml}</div>${deco.frame}</div>`;
+<div class="open-cover oc-s-${key}" id="openCover" role="dialog" aria-modal="true" aria-label="Open invitation"${previewAttr}>${deco.bg}${p.behind || ""}<div class="oc-inner">${p.top || ""}${wTitleHtml}${namesHtml}${p.mid || ""}${btnHtml}${p.after || ""}${hintHtml}</div>${deco.frame}</div>`;
 
   const js = `
 var ocEl=document.getElementById('openCover');
@@ -403,8 +407,7 @@ function buildSection(s, t, lang){
   const hostsTopHtml = hasTopBlock
     ? `<div class="hero-hosts">${hasHostsTop ? hostsHtml : ""}${(hasHostsTop && (eyebrowInTop || hasWelcomeTop)) ? `<div class="hero-hosts-rule"></div>` : ""}${eyebrowInTop ? eyebrowP : ""}${hasWelcomeTop ? `<p class="hero-invite">${escapeHtml(welcome)}</p>` : ""}</div>` : "";
   // big wedding title above everything in the hero (like the section headings); a layout can ship a default (l1)
-  const heroTitleOwn = String(isKm ? (s.heroTitle || "") : (s.heroTitleEn || s.heroTitle || "")).trim();
-  const heroTitleTxt = s.heroTitleOff ? "" : (heroTitleOwn || (lyOn && lyOn.heroTitle ? String(lyOn.heroTitle[lang] || "") : ""));
+  const heroTitleTxt = (typeof lyHeroTitleText_ === "function") ? lyHeroTitleText_(s, lang) : String(isKm ? (s.heroTitle || "") : (s.heroTitleEn || s.heroTitle || "")).trim();
   const heroTitleHtml = heroTitleTxt ? `<h2 class="section-title display hero-title">${escapeHtml(heroTitleTxt)}</h2>` : "";
   const secWelcome   = (!topHosts && (isPrev || hasWelcome))   ? `<section data-nav="welcome"><div class="wrap"><div class="welcome">
 <p>${escapeHtml(welcome)}</p>

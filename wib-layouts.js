@@ -253,6 +253,9 @@ body.guest-mode .lang-toggle,body.guest-mode .fx-toggle{top:16px !important;}
 .ly-orn{display:block;width:100%;height:auto;margin:0 auto;}
 .ly-invite{margin:26px auto 0;position:relative;z-index:1;text-align:center;}
 .ly-invite-t{margin:0 0 4px;font-size:16px;color:var(--accent-1);letter-spacing:.02em;}
+.ly-cover-title{margin:0 0 6px;font-size:24px;line-height:1.35;color:var(--accent-1);text-align:center;}
+.ly-cover-wrap{margin:14px auto 0;position:relative;z-index:1;text-align:center;}
+.oc-ei-t .ly-cover-title{margin:0 0 4px;font-size:max(17px,calc(var(--env-w,270px) * .075));color:#7c5316;}
 .ly-nf{position:relative;margin:4px auto;}
 .ly-nf-img{display:block;width:100%;height:auto;}
 .ly-nf-txt{position:absolute;inset:var(--nf-in,20% 15%);display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(15px,4.4vw,21px);font-weight:700;line-height:1.3;color:var(--accent-1);overflow:hidden;font-style:normal;word-break:break-word;}
@@ -380,6 +383,15 @@ function lySealImg_(sp, cls){
   const u = lySealUrls_(sp.file, sp.legacy);
   return `<img class="${cls}" src="${u[0]}" data-fb="${u.slice(1).join("|")}" alt="" decoding="async" fetchpriority="high" onerror="var a=(this.getAttribute('data-fb')||'').split('|').filter(Boolean);if(a.length){this.setAttribute('data-fb',a.slice(1).join('|'));this.src=a[0];}else{this.parentNode.classList.add('ly-missing');}">`;
 }
+// the big wedding title (heroTitle): the person's own text, or the layout's default (e.g. l1) · "" when hidden
+function lyHeroTitleText_(s, lang){
+  if(s.heroTitleOff) return "";
+  const km = lang !== "en";
+  const own = String(km ? (s.heroTitle || "") : (s.heroTitleEn || s.heroTitle || "")).trim();
+  if(own) return own;
+  const ly = layoutOf_(s);
+  return (ly && ly.heroTitle) ? String(ly.heroTitle[km ? "km" : "en"] || "") : "";
+}
 function lyCoverBits_(s){
   const ly = layoutOf_(s);
   const guest = s.__guestName ? escapeHtml(s.__guestName) : "";
@@ -396,10 +408,13 @@ function lyCoverBits_(s){
     // 2 own pictures (top-left + bottom-right, not mirrored): art.corners = { file:TL, file2:BR, width, offset }
     ? `<div class="oc-corners" style="--cn-w:${A.corners.width || "min(40vw,200px)"};--cn-off:${A.corners.offset || "0px"}" aria-hidden="true"><div class="oc-cp oc-cp-tl">${lyImg_(A.corners, "oc-cn-img")}</div><div class="oc-cp oc-cp-br">${lyImg_(Object.assign({}, A.corners, { file:A.corners.file2 }), "oc-cn-img")}</div></div>`
     : (A.corners && A.corners.file) ? `<div class="oc-corners" style="--cn-w:${A.corners.width || "min(34vw,170px)"};--cn-off:${A.corners.offset || "6px"}" aria-hidden="true">` + ["bl","tl","br","tr"].map(k => `<div class="oc-corner oc-cn-${k}">${lyImg_(A.corners, "oc-cn-img")}</div>`).join("") + `</div>` : "";
+  const ct = lyHeroTitleText_(s, "km");   // the wedding title is already on the opening screen (before the tap)
+  const ctH = ct ? `<p class="ly-cover-title display">${escapeHtml(ct)}</p>` : "";
   const CN = A.coverName || A.name;   // art.coverName = name tag used on the cover only (no picture = a plain outlined tag)
-  const nf = showName ? `<div class="oc-fade ly-invite"><p class="ly-invite-t">${T.invite}</p>${lyNameFrame_(CN, guest || T.guestPh, !guest)}</div>` : "";
+  const nfInv = showName ? `<div class="oc-fade ly-invite"><p class="ly-invite-t">${T.invite}</p>${lyNameFrame_(CN, guest || T.guestPh, !guest)}</div>` : "";
+  const nf = (ctH ? `<div class="oc-fade ly-cover-wrap">${ctH}</div>` : "") + nfInv;
   // title (សូមគោរពអញ្ជើញ) and name box separately — the picture envelope puts the title above its top edge
-  const title = showName ? `<p class="ly-invite-t">${T.invite}</p>` : "";
+  const title = ctH + (showName ? `<p class="ly-invite-t">${T.invite}</p>` : "");
   const box = showName ? `<div class="oc-fade ly-invite">${lyNameFrame_(CN, guest || T.guestPh, !guest)}</div>` : "";
   return { bg, frame, orn, nf, title, box, corners, generic: showName };
 }
