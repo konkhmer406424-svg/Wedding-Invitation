@@ -12,7 +12,22 @@
 <meta name="theme-color" content="#B8912E">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="images/icons/icon-192.png">
-<style>body.no-en .en-field,body.no-en .lang-col-head{display:none}body.no-en .en-pair{grid-template-columns:1fr}</style>
+<style>body.no-en .en-field,body.no-en .lang-col-head{display:none}body.no-en .en-pair{grid-template-columns:1fr}
+/* ពង្រីកផ្នែក «មើលលទ្ធផល» ពេញអេក្រង់ (កុំព្យូទ័រ) — ទូរស័ព្ទមាន tab ស្រាប់ ហើយ toolbar លាក់ ដូច្នេះប៊ូតុងមិនបង្ហាញលើទូរស័ព្ទ */
+.btn-expand{padding:7px 14px;border-radius:999px;border:1px solid var(--b-line);background:var(--b-panel);color:var(--b-ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btn-expand:hover{border-color:var(--b-accent);color:var(--b-accent)}
+.cta-row{display:flex;gap:8px;align-items:stretch;margin:0 0 20px}
+.cta-row .team-cta{margin:0;flex:1;min-width:0}
+.guide-cta{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--b-accent);background:var(--b-panel);color:var(--b-accent);text-decoration:none;font-size:12.5px;font-weight:700;line-height:1.35;text-align:center;transition:background .15s,color .15s,transform .15s}
+.guide-cta .gc-ico{font-size:17px;line-height:1}
+.guide-cta:hover{background:var(--b-accent);color:var(--b-accent-ink);transform:translateY(-2px)}
+.expand-exit{display:none}
+.preview-col.expanded{position:fixed;inset:0;z-index:150;height:100%;background:var(--b-bg)}
+.preview-col.expanded .toolbar{display:none}
+.preview-col.expanded .frame-wrap{padding:0}
+.preview-col.expanded iframe{max-width:none;border:0;border-radius:0}
+.preview-col.expanded .expand-exit{display:flex;position:fixed;top:12px;right:14px;z-index:151;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;align-items:center;justify-content:center;cursor:pointer}
+</style>
 </head>
 <body>
 
@@ -33,11 +48,17 @@
     </div>
     <p class="brand-sub">បំពេញព័ត៌មាន ជ្រើសរើសទម្រង់ រួចទាញយកជាឯកសារធៀបអញ្ជើញផ្ទាល់ខ្លួនសម្រាប់ភ្ញៀវនីមួយៗ</p>
 
-    <a class="team-cta" href="https://t.me/LTMediakh_bot" target="_blank" rel="noopener">
-      <span class="tc-ico" aria-hidden="true">✈️</span>
-      <span class="tc-txt">កុំពិបាកធ្វើខ្លួនឯង? ទាក់ទង Team ធ្វើជូនបានដូចគ្នា</span>
-      <span class="tc-go" aria-hidden="true">➜</span>
-    </a>
+    <div class="cta-row">
+      <a class="team-cta" href="https://t.me/LTMediakh_bot" target="_blank" rel="noopener">
+        <span class="tc-ico" aria-hidden="true">✈️</span>
+        <span class="tc-txt">កុំពិបាកធ្វើខ្លួនឯង? ទាក់ទង Team ធ្វើជូនបានដូចគ្នា</span>
+        <span class="tc-go" aria-hidden="true">➜</span>
+      </a>
+      <a class="guide-cta" href="guide/guide.html" target="_blank" rel="noopener" title="របៀបប្រើប្រាស់">
+        <span class="gc-ico" aria-hidden="true">📖</span>
+        <span>របៀបប្រើ</span>
+      </a>
+    </div>
 
     <fieldset id="backupFieldset">
       <legend><span class="lg-icon">💾</span>រក្សាទុក / ស្តារគម្រោង (Backup)</legend>
@@ -387,8 +408,10 @@
   <div class="preview-col" id="previewCol">
     <div class="toolbar">
       <span class="toolbar-title">មើលលទ្ធផល</span>
+      <button type="button" class="btn-expand" id="expandBtn" title="ពង្រីកពេញអេក្រង់ (ចុច Esc ដើម្បីចេញ)">⛶ ពង្រីកពេញអេក្រង់</button>
     </div>
     <div class="frame-wrap"><iframe id="frame"></iframe></div>
+    <button type="button" class="expand-exit" id="expandExit" aria-label="បិទការពង្រីក" title="បិទ (Esc)">✕</button>
   </div>
 </div>
 
@@ -445,5 +468,29 @@
 <script src="wib-pickers.js?v=17"></script>
 <script src="wib-ui.js?v=27"></script>
 <script src="wib-translate.js?v=4"></script>
+<script>
+/* ពង្រីក «មើលលទ្ធផល» ពេញអេក្រង់ — ប្រើ Fullscreen API បើមាន បើមិនមានប្រើ CSS ជំនួស (Esc ឬ ✕ ដើម្បីចេញ) */
+(function(){
+  var col = document.getElementById("previewCol"), btn = document.getElementById("expandBtn"), ex = document.getElementById("expandExit");
+  if(!col || !btn || !ex) return;
+  function isFs(){ return document.fullscreenElement === col || document.webkitFullscreenElement === col; }
+  function quiet(r){ if(r && r.catch) r.catch(function(){}); }
+  function openX(){
+    col.classList.add("expanded");
+    var f = col.requestFullscreen || col.webkitRequestFullscreen;
+    if(f){ try{ quiet(f.call(col)); }catch(e){} }
+  }
+  function closeX(){
+    col.classList.remove("expanded");
+    if(isFs()){ var x = document.exitFullscreen || document.webkitExitFullscreen; if(x){ try{ quiet(x.call(document)); }catch(e){} } }
+  }
+  btn.addEventListener("click", openX);
+  ex.addEventListener("click", closeX);
+  function sync(){ if(!isFs()) col.classList.remove("expanded"); }
+  document.addEventListener("fullscreenchange", sync);
+  document.addEventListener("webkitfullscreenchange", sync);
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && col.classList.contains("expanded") && !isFs()) closeX(); });
+})();
+</script>
 </body>
 </html>
