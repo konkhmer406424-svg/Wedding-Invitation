@@ -21,6 +21,8 @@
 .guide-cta{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--b-accent);background:var(--b-panel);color:var(--b-accent);text-decoration:none;font-size:12.5px;font-weight:700;line-height:1.35;text-align:center;transition:background .15s,color .15s,transform .15s}
 .guide-cta .gc-ico{font-size:17px;line-height:1}
 .guide-cta:hover{background:var(--b-accent);color:var(--b-accent-ink);transform:translateY(-2px)}
+.khqr-warn{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#FFF4E0;border:1px solid #F0D49A;color:#6B4300;font-size:12.5px;line-height:1.7}
+.khqr-warn b{color:#8A3B0C}.khqr-warn ul{margin:4px 0 0;padding-left:18px}.khqr-warn li{margin:2px 0}
 .expand-exit{display:none}
 .preview-col.expanded{position:fixed;inset:0;z-index:150;height:100%;background:var(--b-bg)}
 .preview-col.expanded .toolbar{display:none}
@@ -54,7 +56,7 @@
         <span class="tc-txt">កុំពិបាកធ្វើខ្លួនឯង? ទាក់ទង Team ធ្វើជូនបានដូចគ្នា</span>
         <span class="tc-go" aria-hidden="true">➜</span>
       </a>
-      <a class="guide-cta" href="guide/guide.html" target="_blank" rel="noopener" title="របៀបប្រើប្រាស់">
+      <a class="guide-cta" href="guide/guide.html" title="របៀបប្រើប្រាស់">
         <span class="gc-ico" aria-hidden="true">📖</span>
         <span>របៀបប្រើ</span>
       </a>
@@ -142,7 +144,7 @@
         <div id="enLangBox" style="display:none;">
           <button type="button" id="aiTranslateBtn" class="en-ai-btn">✨ បកប្រែទៅអង់គ្លេសស្វ័យប្រវត្តិ</button>
           <span id="aiTranslateMsg" class="en-ai-msg"></span>
-          <span id="enUnlockNote" class="en-unlock-note" style="display:none;">⚠️ អ្នកបានបង់ប្រាក់រួចហើយ៖ ការបំពេញឈ្មោះ English របស់កូនកម្លោះ/កូនក្រមុំ ត្រូវការ unlock ម្តងទៀត (ឈ្មោះនេះជាផ្នែកនៃលេខកូដ)។ ប្រអប់ផ្សេងទៀតបំពេញបានធម្មតា។</span>
+          <span id="enUnlockNote" class="en-unlock-note" style="display:none;">ℹ️ ក្រោយបង់ប្រាក់ ឈ្មោះ English កែបានដោយសេរី ព្រោះលេខកូដចាក់សោរតែឈ្មោះខ្មែរ និងថ្ងៃពិធី។</span>
         </div>
       </div>
       <div class="lang-col-head"><span>ខ្មែរ</span><span>English</span></div>
@@ -372,6 +374,7 @@
 
     <fieldset id="khqrFieldset">
       <legend><span class="lg-icon">💝</span>KHQR ទទួលចំណងដៃ (ស្រេចចិត្ត)</legend>
+      <div class="khqr-warn" role="note"><b>⚠️ សូមដឹងមុន upload KHQR</b><ul><li>រូប KHQR នឹងបង្ហាញជាសាធារណៈ ដល់អ្នកគ្រប់គ្នាដែលមាន Link ធៀប ហើយភ្ញៀវអាចរក្សាទុករូបបាន។ ដូច្នេះសូមផ្ញើ Link ម្នាក់ៗឲ្យតែភ្ញៀវនោះ ហើយកុំ post Link ជាសាធារណៈ (ឧ. Facebook)។</li><li>ពេលភ្ញៀវស្កេន កម្មវិធីធនាគារអាចបង្ហាញ <b>ឈ្មោះគណនីទទួលប្រាក់</b> ហើយ screenshot ក៏អាចមាន <b>លេខគណនី</b> ផង។</li><li>សូម crop ឲ្យនៅតែ QR ប៉ុណ្ណោះ (កុំឲ្យឃើញសមតុល្យ លេខទូរស័ព្ទ ឬព័ត៌មានផ្សេង) ហើយប្រើគណនីដែលអ្នកសប្បាយចិត្តឲ្យភ្ញៀវឃើញឈ្មោះ។ ចង់ការពារ សូមទុកទទេ។</li></ul></div>
       <p class="photo-hint">Upload រូប <b>KHQR របស់ម្ចាស់កម្មវិធី</b> (screenshot ពីកម្មវិធីធនាគារ ឬ Bakong) ដាច់ដោយឡែក <b>ខាងកូនកម្លោះ</b> និង <b>ខាងកូនក្រមុំ</b> ព្រោះភ្ញៀវអញ្ជើញខុសគ្នា។ ចង់ប្រើតែខាងម្ខាង ក៏បាន — ខាងណាទុកទទេ ខាងនោះនឹងមិនបង្ហាញទេ។</p>
       <div id="khqrSlots"></div>
     </fieldset>
@@ -382,7 +385,7 @@
     <div class="panel-foot" id="panelFoot">
       <fieldset>
         <legend><span class="lg-icon">🎁</span>ធៀបអញ្ជើញផ្ទាល់ខ្លួនសម្រាប់ភ្ញៀវ (Guest Copies)</legend>
-        <p class="photo-hint" style="margin:-4px 0 12px;line-height:1.7;">ចុចប៊ូតុងខាងក្រោមម្តងដើម្បី Publish គេហទំព័រ រួចវានឹងបង្កើត <b>Link ផ្ទាល់ខ្លួនសម្រាប់ភ្ញៀវម្នាក់ៗ</b> ភ្លាមៗ (គ្មានកំណត់ចំនួន)។ ការទូទាត់មានសុពលភាព ៣០ ថ្ងៃ ដរាបណាមិនប្តូរឈ្មោះកូនកម្លោះ/កូនក្រមុំ ឬថ្ងៃពិធី។</p>
+        <p class="photo-hint" style="margin:-4px 0 12px;line-height:1.7;">ចុចប៊ូតុងខាងក្រោមម្តងដើម្បី Publish គេហទំព័រ រួចវានឹងបង្កើត <b>Link ផ្ទាល់ខ្លួនសម្រាប់ភ្ញៀវម្នាក់ៗ</b> ភ្លាមៗ (គ្មានកំណត់ចំនួន)។ ការទូទាត់មានសុពលភាព ដរាបណាមិនប្តូរឈ្មោះកូនកម្លោះ/កូនក្រមុំ ឬថ្ងៃពិធី។</p>
         <p class="photo-hint" style="margin:-4px 0 12px;line-height:1.7;color:#C0392B;font-weight:600;">⚠️ សំខាន់៖ បន្ទាប់ពីទូទាត់រួច <u>កុំកែឈ្មោះកូនកម្លោះ/កូនក្រមុំ ឬថ្ងៃពិធីម្តងទៀត</u> — ព្រោះការទូទាត់ភ្ជាប់ទៅនឹងឈ្មោះ/ថ្ងៃពិតប្រាកដ។ បើកែ ប្រព័ន្ធនឹងសុំទូទាត់ថ្មី ទោះជាអ្នកមានលេខកូដក៏ដោយ (លេខកូដនឹងប្រើមិនកើតរហូតដល់អ្នកបំពេញឈ្មោះ/ថ្ងៃឲ្យដូចដើមវិញ)។</p>
         <div class="field"><label>បញ្ជីឈ្មោះភ្ញៀវ (មួយបន្ទាត់ម្នាក់)</label>
           <textarea id="guestNamesFile" style="min-height:110px;" placeholder="ចាន់ សុវណ្ណា
@@ -421,7 +424,7 @@
     <p class="pay-amount" id="payAmount">ជ្រើសរើសមួយខាងក្រោម</p>
 
     <div id="payChoice" style="display:block;margin:14px 0 4px;">
-      <button class="add-btn" id="choiceGenerateQrBtn" type="button" style="width:100%;margin-bottom:8px;">💳 បង្កើត KHQR ទូទាត់ថ្មី ($19.99 / ៣០ថ្ងៃ)</button>
+      <button class="add-btn" id="choiceGenerateQrBtn" type="button" style="width:100%;margin-bottom:8px;">💳 បង្កើត KHQR ទូទាត់ថ្មី ($19.99)</button>
       <button class="add-btn" id="choiceHaveCodeBtn" type="button" style="width:100%;background:var(--b-bg);color:var(--b-text);border:1px solid var(--b-line);">🔑 មានលេខកូដរួចហើយ</button>
     </div>
 
@@ -441,7 +444,7 @@
     </div>
 
     <div class="code-success" id="codeSuccess">
-      <p>ទូទាត់ជោគជ័យ! សូម <b>រក្សាទុក/screenshot</b> លេខកូដនេះ — ប្រើដើម្បីបន្តលើ device ផ្សេង ឬក្រោយ clear cache (សុពលភាព ៣០ ថ្ងៃ)៖</p>
+      <p>ទូទាត់ជោគជ័យ! សូម <b>រក្សាទុក/screenshot</b> លេខកូដនេះ — ប្រើដើម្បីបន្តលើ device ផ្សេង ឬក្រោយ clear cache៖</p>
       <div class="code-value">
         <span class="code-text" id="codeText">--------</span>
         <button class="code-copy" id="codeCopyBtn" type="button" title="ចម្លង">⧉</button>
@@ -466,8 +469,9 @@
 <script src="wib-wishes.js?v=3"></script>
 <script src="wib-render.js?v=41"></script>
 <script src="wib-pickers.js?v=17"></script>
-<script src="wib-ui.js?v=27"></script>
+<script src="wib-ui.js?v=28"></script>
 <script src="wib-translate.js?v=4"></script>
+<script src="wib-ai.js?v=1" defer></script>
 <script>
 /* ពង្រីក «មើលលទ្ធផល» ពេញអេក្រង់ — ប្រើ Fullscreen API បើមាន បើមិនមានប្រើ CSS ជំនួស (Esc ឬ ✕ ដើម្បីចេញ) */
 (function(){

@@ -794,7 +794,7 @@ async function publishWebsite(){
     state.publishToken = "";   // names/date changed since this token was issued -> it is stale; re-verify below
   }
   if(!state.publishToken){
-    // isUnlocked() (name+date, 30 days) and state.publishToken (this session
+    // isUnlocked() (names + date, valid until the wedding day) and state.publishToken (this session
     // only) can get out of sync — e.g. the draft was reloaded on another
     // device, or cleared and the same names/date retyped. The paid-flag record
     // also keeps the original unlock code, so try a silent re-verify against
@@ -1145,7 +1145,8 @@ let payPollTimer = null;
 let payCurrentMd5 = null;
 let payIsChecking = false; // guards against overlapping poll requests (slow network)
 
-// The payment is tied to THIS wedding (names + date) and lasts 30 days.
+// The payment is tied to THIS wedding (names + date) and stays valid until the end of the wedding day
+// (Cambodia time, UTC+7). After that day the invitation is no longer editable.
 // Changing the names or the date requires a new payment (or the matching
 // unlock code). Names are trimmed + lowercased before comparing so small
 // typing differences (spacing, capitalization) don't cause a mismatch;
@@ -1164,16 +1165,40 @@ function normName_(v){
     .replace(/\s+/g, " ");
 }
 function unlockKey(){
+  // The unlock is locked to the KHMER names + the event date only.
+  // The English names are optional (some couples use English, some don't) and can be
+  // added, changed or removed at any time without paying again.
+  return [normName_(state.groomName), normName_(state.brideName), (state.eventDate||"").trim()].join("|");
+}
+// Older versions also had the English names in the key. Used ONLY to recognise an unlock
+// that was saved by an older version, so customers who already paid are not locked out.
+function legacyUnlockKey_(){
   return [normName_(state.groomName), normName_(state.brideName), normName_(state.groomNameEn), normName_(state.brideNameEn), (state.eventDate||"").trim()].join("|");
 }
 // The storage key itself is namespaced per-wedding (not just the stored value),
 // so multiple couples/projects built in the same browser don't overwrite
 // each other's paid status.
 function paidFlagKey_(){ return PAID_FLAG_PREFIX + unlockKey(); }
+// Paid access runs until the end of the event day (23:59:59 Cambodia time). With no valid date it never expires.
+function paidUntilMs_(){
+  const d = (state.eventDate || "").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return Infinity;
+  const t = Date.parse(d + "T23:59:59+07:00");
+  return isNaN(t) ? Infinity : t;
+}
+function paidPeriodActive_(){ return Date.now() <= paidUntilMs_(); }
 function isUnlocked(){
   try{
     const d = JSON.parse(localStorage.getItem(paidFlagKey_()) || "null");
-    return !!d && d.key === unlockKey() && (Date.now() - d.t) < 30*24*3600*1000;
+    if(!!d && d.key === unlockKey() && paidPeriodActive_()) return true;
+    // Saved by an older version (key included the English names)? Accept it and move it to the new key.
+    const lk = legacyUnlockKey_();
+    const o = JSON.parse(localStorage.getItem(PAID_FLAG_PREFIX + lk) || "null");
+    if(o && o.key === lk && paidPeriodActive_()){
+      localStorage.setItem(paidFlagKey_(), JSON.stringify({ key: unlockKey(), t: o.t, code: o.code || null }));
+      return true;
+    }
+    return false;
   }catch(e){ return false; }
 }
 function setUnlocked(code){
@@ -1202,9 +1227,9 @@ function weddingFingerprintParams_(){
   // it was still "unlocked" while the server received different text and
   // rejected it as a mismatch. Keeping both sides normalized the same way
   // fixes that class of false mismatch.
+  // Only the KHMER names and the date are locked; the English names are optional and are not sent.
   return new URLSearchParams({
     groomName: normName_(state.groomName), brideName: normName_(state.brideName),
-    groomNameEn: normName_(state.groomNameEn), brideNameEn: normName_(state.brideNameEn),
     eventDate: (state.eventDate || "").trim()
   });
 }
@@ -1238,8 +1263,8 @@ async function startPayment(){
     }
     payCurrentMd5 = data.md5;
     $("payAmount").textContent = data.amount
-      ? `${data.amount} ${data.currency || "USD"} / រយៈពេល ៣០ ថ្ងៃ`
-      : "រយៈពេល ៣០ ថ្ងៃ / Period 30 days";
+      ? `${data.amount} ${data.currency || "USD"}`
+      : "";
     const cleanImage = (data.image || "").replace(/[\r\n\s]/g, "");
     const imgSrc = cleanImage.indexOf("data:image") === 0
       ? cleanImage
@@ -1339,7 +1364,7 @@ $("codeSubmitBtn").addEventListener("click", async () => {
     } else {
       const knownReasons = {
         mismatch: "លេខកូដត្រឹមត្រូវ ប៉ុន្តែឈ្មោះ/ថ្ងៃមិនត្រូវគ្នា — សូមបំពេញឈ្មោះកូនកម្លោះ/ក្រមុំ និងថ្ងៃពិធីឲ្យដូចដើមឲ្យបានត្រឹមត្រូវ",
-        expired: "លេខកូដនេះផុតសុពលភាពហើយ (លើសពី ៣០ ថ្ងៃ)",
+        expired: "លេខកូដនេះផុតសុពលភាពហើយ",
         invalid: "លេខកូដមិនត្រឹមត្រូវ"
       };
       // Fall back to whatever the server actually said, instead of always
