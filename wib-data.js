@@ -866,6 +866,12 @@ const defaultState = {
   blockFrame:"none", blockFrameSize:100, lyColor:"layout", lyOpen:"layout", nameSplit:true, hostsSplit:true,
   textAnim:"fadeup",
   textFx:"none",
+  pos:{},   // ទីតាំង/ទំហំសេរី: {"groomName:0":{x,y,s}} — x,y = % នៃទទឹងទំព័រ · s = មាត្រដ្ឋាន (wib-edit.js)
+  secOrder:[],   // លំដាប់ផ្នែកក្នុងធៀប (ឧ. ["welcome","countdown",…]) — ទទេ = លំនាំដើម (wib-edit.js)
+  secTitles:{},  // ក្បាលពាក្យផ្នែកដែលកែ៖ {"program":{km:"…",en:"…"}} — ទទេ = ពាក្យលំនាំដើម
+  secOff:[],     // ផ្នែកដែលមិនប្រើ (លាក់ពីធៀប) ឧ. ["gallery","video"]
+  coverZoom:100, coverOff:false,   // រូបគម្រប៖ ពង្រីក 100–300% (រំកិលតាម coverFocusX/Y) · coverOff = មិនប្រើរូបគម្រប
+  photoAdj:{},   // រូប Pre-wedding ម្តងមួយ៖ {"0":{z:100–300,x:0–100,y:0–100}}
   openStyle:"door",
   coverAlways:false,
   sealBtn:"none", sealSize:0,
@@ -1056,6 +1062,13 @@ function migrateStyle_(s){
   s.coverFocusY = num(s.coverFocusY, 0, 100, 35); s.coverSharp = num(s.coverSharp, 30, 95, 60);
   s.coverVeil = num(s.coverVeil, 0, 100, 35);
   s.venueCoords = (typeof s.venueCoords === "string") ? s.venueCoords.slice(0, 80) : "";
+  { const po = {}; if(s.pos && typeof s.pos === "object" && !Array.isArray(s.pos)) Object.keys(s.pos).slice(0, 60).forEach(k => { const v = s.pos[k]; if(!/^[A-Za-z]{2,20}:\d{1,2}$/.test(k) || !v || typeof v !== "object") return; const x = Math.max(-100, Math.min(100, Math.round((Number(v.x) || 0) * 10) / 10)), y = Math.max(-100, Math.min(100, Math.round((Number(v.y) || 0) * 10) / 10)), sc = Math.max(0.3, Math.min(4, Math.round((Number(v.s) || 1) * 100) / 100)); if(x || y || sc !== 1) po[k] = { x, y, s: sc }; }); s.pos = po; }
+  { const SK = ["welcome","countdown","program","dress","gallery","video","venue","contacts","gift","thanks"];
+    s.secOrder = (Array.isArray(s.secOrder) ? s.secOrder : []).filter((k, i, a) => SK.indexOf(k) >= 0 && a.indexOf(k) === i);
+    const st = {}; if(s.secTitles && typeof s.secTitles === "object" && !Array.isArray(s.secTitles)) SK.forEach(k => { const v = s.secTitles[k]; if(!v || typeof v !== "object") return; const o = {}; ["km","en"].forEach(l => { if(typeof v[l] === "string" && v[l].trim()) o[l] = v[l].trim().slice(0, 80); }); if(o.km || o.en) st[k] = o; }); s.secTitles = st;
+    s.secOff = (Array.isArray(s.secOff) ? s.secOff : []).filter((k, i, a) => SK.indexOf(k) >= 0 && a.indexOf(k) === i);
+    s.coverOff = !!s.coverOff; s.coverZoom = Math.round(num(s.coverZoom, 100, 300, 100));
+    const pa = {}; if(s.photoAdj && typeof s.photoAdj === "object" && !Array.isArray(s.photoAdj)) Object.keys(s.photoAdj).slice(0, 24).forEach(k => { const v = s.photoAdj[k]; if(!/^\d{1,2}$/.test(k) || !v || typeof v !== "object") return; const z = Math.round(num(v.z, 100, 300, 100)), x = Math.round(num(v.x, 0, 100, 50)), y = Math.round(num(v.y, 0, 100, 50)); if(z !== 100 || x !== 50 || y !== 50) pa[k] = { z, x, y }; }); s.photoAdj = pa; }
   s.videoUrl = (typeof s.videoUrl === "string" && /^https?:\/\//i.test(s.videoUrl.trim())) ? s.videoUrl.trim().slice(0, 500) : "";
   const imgRe = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
   if(typeof s.khqrImage === "string" && !s.khqrGroom) s.khqrGroom = s.khqrImage;   // earlier single-KHQR build

@@ -49,6 +49,11 @@ function pickerRowSizes(n, width){
   const base = Math.floor(n / rows), extra = n % rows;
   return Array.from({ length: rows }, (_, i) => base + (i < extra ? 1 : 0));   // bigger rows first
 }
+// Tells the editor shell (wib-edit.js) that the user changed something, so it can show a "✓ done" message.
+// kind = "pick" (a tile was chosen) or "edit" (anything else). Safe to call when wib-edit.js is not loaded.
+function wibNotify_(label, kind){
+  try{ document.dispatchEvent(new CustomEvent("wib:edited", { detail: { label: label || "", kind: kind || "edit" } })); }catch(e){}
+}
 let pickerRO = null;
 function renderPicker(id, items, current, onPick){
   const el = $(id);
@@ -71,7 +76,7 @@ function renderPicker(id, items, current, onPick){
       idx += cnt;
       return `<div class="pick-row">${row}</div>`;
     }).join("");
-    el.querySelectorAll(".pick-tile").forEach(btn => btn.addEventListener("click", () => p.onPick(btn.dataset.k)));
+    el.querySelectorAll(".pick-tile").forEach(btn => btn.addEventListener("click", () => { p.onPick(btn.dataset.k); wibNotify_(btn.getAttribute("title"), "pick"); }));
   };
   el._pkDraw = draw;
   el._pkSig = "";
@@ -347,6 +352,7 @@ function buildCoverPhoto(){
         state.coverPhoto = data; state.coverPhotoName = file.name;
         buildCoverPhoto(); update();
         setImgStatus("coverStatus", "បានបង្រួម៖ " + fmtSize(file.size) + " → " + fmtSize(dataUrlBytes(data)));
+        wibNotify_("បានដាក់រូបភាពគម្រប");
       }catch(err){
         setImgStatus("coverStatus", "មិនអាចបើករូបភាពនេះបានទេ សូមជ្រើសរើសរូបភាព JPG/PNG ផ្សេង");
       }
@@ -367,6 +373,7 @@ function isJpgOrPng_(file){
     e.stopPropagation();
     state.coverPhoto = null; state.coverPhotoName = "";
     setImgStatus("coverStatus", ""); buildCoverPhoto(); update();
+    wibNotify_("បានលុបរូបភាពគម្រប");
   });
 })();
 
@@ -393,6 +400,7 @@ ${state[sl.key]
     try{
       state[key] = await compressImage(file, IMG_KHQR);
       buildKhqr(); update();
+      wibNotify_("បានដាក់រូប KHQR");
     }catch(err){
       if(st) st.textContent = "មិនអាចបើករូបភាពនេះបានទេ សូមជ្រើសរើសរូបភាព JPG/PNG ផ្សេង";
     }
@@ -401,6 +409,7 @@ ${state[sl.key]
     e.stopPropagation();
     state[btn.dataset.clear] = null;
     buildKhqr(); update();
+    wibNotify_("បានលុប KHQR");
   }));
 }
 
@@ -461,7 +470,7 @@ function buildCoverFocus(){
   }
   pick.addEventListener("pointerdown", e => { dragging = true; try{ pick.setPointerCapture(e.pointerId); }catch(err){} setFromEvent(e); e.preventDefault(); });
   pick.addEventListener("pointermove", e => { if(dragging) setFromEvent(e); });
-  const stop = () => { dragging = false; };
+  const stop = () => { if(dragging) wibNotify_("ចំណុចផ្តោតរូបគម្រប"); dragging = false; };
   pick.addEventListener("pointerup", stop);
   pick.addEventListener("pointercancel", stop);
   $("coverBlur").addEventListener("input", e => { state.coverBlur = +e.target.value; $("coverBlurVal").textContent = state.coverBlur ? state.coverBlur + " px" : "បិទ"; scheduleUpdate(); });
@@ -471,6 +480,7 @@ function buildCoverFocus(){
     state.coverBlur = defaultState.coverBlur; state.coverFocusX = defaultState.coverFocusX;
     state.coverFocusY = defaultState.coverFocusY; state.coverSharp = defaultState.coverSharp; state.coverVeil = defaultState.coverVeil;
     buildCoverFocus(); update();
+    wibNotify_("កំណត់រូបគម្របឡើងវិញ");
   });
 })();
 
@@ -546,6 +556,7 @@ function buildPhotos(){
       if(files.length > remaining) msg += (msg ? " · " : "") + "បន្ថែមបានត្រឹម " + MAX_PHOTOS + " សន្លឹក";
       if(skippedType) msg += (msg ? " · " : "") + "រំលង " + skippedType + " ឯកសារ ដែលមិនមែន JPG/PNG";
       setImgStatus("photoStatus", msg);
+      if(ok) wibNotify_("បានបន្ថែមរូបភាព " + ok + " សន្លឹក");
     });
   }
   grid.querySelectorAll(".photo-clear").forEach(btn => {
@@ -555,6 +566,7 @@ function buildPhotos(){
       state.photos.splice(i,1);
       state.photoNames.splice(i,1);
       buildPhotos(); update();
+      wibNotify_("បានលុបរូបភាព");
     });
   });
   // Reorder: drag the handle (mouse or touch) onto another photo, or focus the handle and press an arrow key.
@@ -563,6 +575,7 @@ function buildPhotos(){
     const [ph] = state.photos.splice(from, 1); state.photos.splice(to, 0, ph);
     const [nm] = state.photoNames.splice(from, 1); state.photoNames.splice(to, 0, nm);
     buildPhotos(); update();
+    wibNotify_("បានប្តូរលំដាប់រូបភាព");
     const again = grid.querySelector(`.photo-tile[data-i="${to}"] .photo-drag`);
     if(again && document.activeElement === document.body) again.focus();
   };

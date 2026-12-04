@@ -228,10 +228,12 @@ function buildGalleryHtml(s, theme){
     let extraClass = "";
     if(s.galleryStyle==="grid") extraClass = (i%4===0 || i%4===3) ? " wide" : "";
     if(s.galleryStyle==="polaroid") extraClass = " rot-"+(i%3);
+    const adj = (photo && s.photoAdj && s.photoAdj[i]) ? s.photoAdj[i] : null;
+    const adjSt = adj ? ` style="object-fit:cover;object-position:${adj.x}% ${adj.y}%;transform:scale(${(adj.z / 100).toFixed(2)});transform-origin:${adj.x}% ${adj.y}%;"` : "";
     const inner = photo
-      ? `<img src="${photo}" alt="photo ${i+1}">`
+      ? `<img src="${photo}" alt="photo ${i+1}"${adjSt}>`
       : `${placeholderIcon}<span>រូបភាព ${i+1}</span>`;
-    return `<div class="gallery-item${extraClass}"><div class="frame${photo?" photo":""}">${inner}</div></div>`;
+    return `<div class="gallery-item${extraClass}"><div class="frame${photo?" photo":""}${adj ? " pz" : ""}">${inner}</div></div>`;
   }).join("");
 }
 
@@ -364,12 +366,13 @@ function buildSection(s, t, lang){
   const cnum = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
   const cBlur = cnum(s.coverBlur, 0, 40, 22), cFx = cnum(s.coverFocusX, 0, 100, 50), cFy = cnum(s.coverFocusY, 0, 100, 35), cSharp = cnum(s.coverSharp, 30, 95, 60), cVeil = cnum(s.coverVeil, 0, 100, 35);
   const lyOn = layoutOf_(s);   // ready-made layout (wib-layouts.js) or null
-  const rawCover = s.coverPhoto || coverArtUrl(s);
+  const rawCover = s.coverOff ? "" : (s.coverPhoto || coverArtUrl(s));   // coverOff = មិនប្រើរូបគម្រប
+  const cZoom = cnum(s.coverZoom, 100, 300, 100);
   const coverSrc = (lyOn && lyOn.kind !== "behind") ? "" : rawCover;   // uploaded cover photo, otherwise the chosen stand-in picture from GitHub
-  const heroStyle = coverSrc ? ` style="--cover:url('${coverSrc}');--fx:${cFx}%;--fy:${cFy}%;--blur:${cBlur}px;--rx:${cSharp}%;--ry:${Math.round(cSharp * 0.93)}%;--veil:${(cVeil / 100).toFixed(2)};"` : "";
+  const heroStyle = coverSrc ? ` style="--cover:url('${coverSrc}');--fx:${cFx}%;--fy:${cFy}%;--blur:${cBlur}px;--rx:${cSharp}%;--ry:${Math.round(cSharp * 0.93)}%;--veil:${(cVeil / 100).toFixed(2)};${cZoom > 100 ? `--cz:${(cZoom / 100).toFixed(2)};` : ""}"` : "";
   const heroLayers = coverSrc ? `<span class="hb hb-blur"></span><span class="hb hb-sharp"></span><span class="hb hb-tint"></span>` : "";
   // stand-in picture (from GitHub) = shown clean: no blur, no colour veil. Uploaded photo: blur 0 = no blur at all.
-  const heroClass = coverSrc ? ("hero has-cover" + (!s.coverPhoto ? " cover-art" : "") + (cBlur === 0 ? " no-blur" : "")) : "hero";
+  const heroClass = coverSrc ? ("hero has-cover" + (!s.coverPhoto ? " cover-art" : "") + (cBlur === 0 ? " no-blur" : "") + (cZoom > 100 ? " cz" : "")) : "hero";
   const suf = "-" + lang;
 
   const guestLineText = s.__guestName ? (isKm ? `ជូនចំពោះ ${s.__guestName}` : `Dear ${s.__guestName},`) : "";
@@ -399,7 +402,9 @@ function buildSection(s, t, lang){
   // Any other layout can opt in with  hostsTop:true  (or opt out of kind "none" with  hostsTop:false)  in its wib-layout-lN.js.
   const hostsTopMode = (s.hostsTop === "on" || s.hostsTop === "off") ? s.hostsTop : "auto";   // builder choice: auto = follow the layout · on = parents at the top of every layout (also with no layout) · off = never
   const topHosts = hostsTopMode === "on" ? true : (hostsTopMode === "off" ? false : !!(lyOn && (lyOn.hostsTop === true || (lyOn.kind === "none" && lyOn.hostsTop !== false))));
-  const hasHostsTop = !!((host1 || host2) && topHosts), hasWelcomeTop = !!(topHosts && (welcome || "").trim());
+  const secOff_ = Array.isArray(s.secOff) ? s.secOff : [];   // ផ្នែកដែលមិនប្រើ
+  const welcomeOff = secOff_.indexOf("welcome") >= 0;
+  const hasHostsTop = !!((host1 || host2) && topHosts && !welcomeOff), hasWelcomeTop = !!(topHosts && !welcomeOff && (welcome || "").trim());
   // the short invitation line (eyebrow) travels with the top block, so "សូមគោរពអញ្ជើញ…" sits right above the invitation text ("ក្នុងឱកាសដ៏…")
   const eyebrowP = `<p class="eyebrow">${escapeHtml(eyebrow)}</p>`;
   const hasTopBlock = !!(hasHostsTop || hasWelcomeTop);
@@ -409,12 +414,14 @@ function buildSection(s, t, lang){
   // big wedding title above everything in the hero (like the section headings); a layout can ship a default (l1)
   const heroTitleTxt = (typeof lyHeroTitleText_ === "function") ? lyHeroTitleText_(s, lang) : String(isKm ? (s.heroTitle || "") : (s.heroTitleEn || s.heroTitle || "")).trim();
   const heroTitleHtml = heroTitleTxt ? `<h2 class="section-title display hero-title">${escapeHtml(heroTitleTxt)}</h2>` : "";
+  const secTitles_ = (s.secTitles && typeof s.secTitles === "object") ? s.secTitles : {};   // ក្បាលពាក្យផ្នែកដែលកែ (wib-edit.js)
+  const tt = (k, d) => { const o = secTitles_[k]; const v = (o && typeof o[lang] === "string") ? o[lang].trim() : ""; return v ? escapeHtml(v) : d; };
   const secWelcome   = (!topHosts && (isPrev || hasWelcome))   ? `<section data-nav="welcome"><div class="wrap"><div class="welcome">
 <p>${escapeHtml(welcome)}</p>
 ${hostsHtml}
 </div></div></section>` : "";
   const secCountdown = (isPrev || hasCountdown) ? `<section data-nav="countdown"><div class="wrap">
-<h2 class="section-title display">${L.countdownTitle}</h2>
+<h2 class="section-title display">${tt("countdown", L.countdownTitle)}</h2>
 <p class="section-sub">${L.countdownSub}</p>
 ${calHtml}
 <div class="countdown" id="countdown${suf}">
@@ -425,22 +432,22 @@ ${calHtml}
 </div>${hasCountdown ? `<div class="cal-wrap"><button class="cal-btn" type="button" data-lang="${lang}">${L.calBtn}</button></div>` : ""}</div></section>` : "";
   const secCalOnly   = (!isPrev && !hasCountdown && calHtml) ? `<section><div class="wrap">${calHtml}</div></section>` : "";
   const secProgram   = (isPrev || hasProgram)   ? `<section data-nav="program"><div class="wrap">
-<h2 class="section-title display">${L.programTitle}</h2>
+<h2 class="section-title display">${tt("program", L.programTitle)}</h2>
 <p class="section-sub">${displayDate}</p>
 <div class="timeline">${timelineHtml}</div>
 </div></section>` : "";
   const secGallery   = (isPrev || hasGallery)   ? `<section data-nav="gallery"><div class="wrap">
-<h2 class="section-title display">${L.galleryTitle}</h2>
+<h2 class="section-title display">${tt("gallery", L.galleryTitle)}</h2>
 <p class="section-sub">${L.gallerySub}</p>
 <div class="${galleryCls}">${galleryOut}</div>
 </div></section>` : "";
   const secVideo     = videoInfo ? `<section data-nav="video"><div class="wrap">
-<h2 class="section-title display">${L.videoTitle}</h2>
+<h2 class="section-title display">${tt("video", L.videoTitle)}</h2>
 <p class="section-sub">${L.videoSub}</p>
 <div class="vid-block">${buildVideoHtml(videoInfo, lang)}</div>
 </div></section>` : "";
   const secVenue     = (isPrev || hasVenue)     ? `<section data-nav="venue"><div class="wrap">
-<h2 class="section-title display">${L.venueTitle}</h2>
+<h2 class="section-title display">${tt("venue", L.venueTitle)}</h2>
 <div class="venue-card">
 <p class="venue-name display">${escapeHtml(venueName)}</p>
 <p class="venue-addr">${escapeHtml(venueAddr)}</p>
@@ -449,7 +456,7 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
 </div>
 </div></section>` : "";
   const secContacts  = contactsHtml ? `<section data-nav="contacts"><div class="wrap">
-<h2 class="section-title display">${L.contactsTitle}</h2>
+<h2 class="section-title display">${tt("contacts", L.contactsTitle)}</h2>
 <p class="section-sub">${L.contactsSub}</p>
 <div class="contact-grid">${contactsHtml}</div>
 </div></section>` : "";
@@ -457,7 +464,7 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
   const imgOk = v => typeof v === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v);
   const gifts = [["khqrGroom", L.giftGroom, "groom"], ["khqrBride", L.giftBride, "bride"]].filter(g => imgOk(s[g[0]]));
   const secGift      = gifts.length ? `<section data-nav="gift"><div class="wrap">
-<h2 class="section-title display">${L.giftTitle}</h2>
+<h2 class="section-title display">${tt("gift", L.giftTitle)}</h2>
 <p class="section-sub">${L.giftSub}</p>
 <div class="gift-grid">${gifts.map(g => `<div class="gift-card"><p class="gift-who">${g[1]}</p><img class="gift-qr" src="${s[g[0]]}" alt="KHQR">
 <a class="gift-save" href="${s[g[0]]}" download="KHQR-${g[2]}.${/^data:image\/png/.test(s[g[0]]) ? "png" : "jpg"}">${L.giftSave}</a></div>`).join("")}</div>
@@ -470,16 +477,19 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
     return `<div class="dress-row"><p class="dress-label">${escapeHtml(cat[lang])}</p><div class="dress-dots">${cols.map(x => `<div class="dress-dot"><span style="background:${x}"></span><small>${escapeHtml(dressColorName(x, lang))}</small></div>`).join("")}</div></div>`;
   }).join("");
   const secDress     = dressRows ? `<section data-nav="dress"><div class="wrap">
-<h2 class="section-title display">${L.dressTitle}</h2>
+<h2 class="section-title display">${tt("dress", L.dressTitle)}</h2>
 <p class="section-sub">${L.dressSub}</p>
 <div class="dress-card">${dressRows}</div>
 </div></section>` : "";
   // Gratitude & humble apology: optional, shown only when the owner wrote something (last block before the footer)
   const secThanks    = (thanksNote || "").trim() ? `<section data-nav="thanks"><div class="wrap">
-<h2 class="section-title display">${L.thanksTitle}</h2>
+<h2 class="section-title display">${tt("thanks", L.thanksTitle)}</h2>
 <div class="welcome thanks-note"><p>${escapeHtml(thanksNote)}</p></div>
 </div></section>` : "";
-  const bodySections = [secWelcome, secCountdown, secCalOnly, secProgram, secDress, secGallery, secVideo, secVenue, secContacts, secGift, secThanks].filter(Boolean).join(divider);
+  // លំដាប់ផ្នែក៖ s.secOrder (ទទេ = លំនាំដើម) · ផ្នែកដែលមិនទាន់មានក្នុងបញ្ជី នៅតាមលំដាប់ដើម
+  const secList_ = [["welcome", secWelcome], ["countdown", secCountdown], ["countdown", secCalOnly], ["program", secProgram], ["dress", secDress], ["gallery", secGallery], ["video", secVideo], ["venue", secVenue], ["contacts", secContacts], ["gift", secGift], ["thanks", secThanks]];
+  const secOrd_ = Array.isArray(s.secOrder) ? s.secOrder : [];
+  const bodySections = secList_.map((x, i) => ({ k: x[0], h: x[1], r: (secOrd_.indexOf(x[0]) < 0 ? 999 : secOrd_.indexOf(x[0])), i })).filter(x => x.h && secOff_.indexOf(x.k) < 0).sort((a, b) => (a.r - b.r) || (a.i - b.i)).map(x => x.h).join(divider);
 
   // the two names are two elements, so each gets the text effect on its own, and the bride's is drawn with the accent colours swapped (see .names-b)
   const namesHtml = (s.nameSplit !== false && String(groom || "").trim() && String(bride || "").trim())
@@ -995,6 +1005,7 @@ function buildOgMeta_(s, ly){
 function buildSectionNav_(s){
   const pick = L => ({ home:L.navHome, welcome:L.navWelcome, countdown:L.navCountdown, program:L.navProgram, dress:L.navDress, gallery:L.navGallery, video:L.navVideo, venue:L.navVenue, contacts:L.navContacts, gift:L.navGift, thanks:L.navThanks, wishes:L.navWishes, menu:L.navMenu });
   const cfg = { km: pick(LABELS.km), en: pick(LABELS.en) };
+  { const st = (s && s.secTitles && typeof s.secTitles === "object") ? s.secTitles : {}; ["km", "en"].forEach(l => Object.keys(st).forEach(k => { const v = (st[k] && typeof st[k][l] === "string") ? st[k][l].trim() : ""; if(v) cfg[l][k] = v; })); }   // ក្បាលផ្នែកដែលកែ → ក្នុងម៉ឺនុយដែរ
   const css = `<style>
 .sn{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(var(--lt-bar-h,0px) + 18px + env(safe-area-inset-bottom,0px));transform:translate(0,14px);z-index:110;display:flex;flex-direction:column;align-items:flex-start;gap:8px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;font-style:normal;}
 .sn.on{opacity:1;pointer-events:auto;transform:translate(0,0);}
@@ -1134,6 +1145,7 @@ body{margin:0;color:var(--ink);font-family:var(--body-font);line-height:1.8;-web
 .hero.has-cover{position:relative;overflow:hidden;isolation:isolate;padding-top:150px;padding-bottom:100px;min-height:clamp(440px,85vh,720px);display:flex;flex-direction:column;justify-content:center;}
 .hb{position:absolute;pointer-events:none;background:var(--cover) var(--fx,50%) var(--fy,35%)/cover no-repeat;}
 .hb-blur{inset:calc(var(--blur,22px) * -2);z-index:-3;filter:blur(var(--blur,22px)) saturate(1.08);}
+.hero.cz .hb-blur,.hero.cz .hb-sharp{background:none;}.hero.cz .hb-blur::before,.hero.cz .hb-sharp::before{content:"";position:absolute;inset:0;background:var(--cover) var(--fx,50%) var(--fy,35%)/cover no-repeat;transform:scale(var(--cz,1));transform-origin:var(--fx,50%) var(--fy,35%);}
 .hb-sharp{inset:0;z-index:-2;-webkit-mask-image:radial-gradient(ellipse var(--rx,60%) var(--ry,56%) at var(--fx,50%) var(--fy,35%),#000 42%,rgba(0,0,0,.55) 68%,transparent 100%);mask-image:radial-gradient(ellipse var(--rx,60%) var(--ry,56%) at var(--fx,50%) var(--fy,35%),#000 42%,rgba(0,0,0,.55) 68%,transparent 100%);}
 .hb-tint{inset:0;z-index:-1;background:linear-gradient(180deg,transparent 80%,var(--bg) 100%),radial-gradient(ellipse 88% 82% at var(--fx,50%) var(--fy,35%),transparent 38%,color-mix(in srgb,var(--accent-1) 48%,transparent) 76%,color-mix(in srgb,var(--accent-1) 78%,#000) 100%),linear-gradient(180deg,rgba(0,0,0,.30) 0%,rgba(0,0,0,.36) 45%,rgba(0,0,0,.58) 100%);}
 .hb-tint{opacity:var(--veil,.35);}
@@ -1223,7 +1235,7 @@ section{padding:30px 0;}
 .gallery-style-single{display:block;max-width:420px;margin:0 auto;}
 .gallery-style-single .gallery-item{width:100%;}
 .gallery-style-single .frame{display:block;padding:0;border-radius:calc(var(--radius) + 6px);overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.12);}
-.gallery-style-single .frame img{height:auto;object-fit:contain;}
+.gallery-style-single .frame img{height:auto;object-fit:contain;}.frame.photo.pz{overflow:hidden;}
 .video-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;text-decoration:none;color:#fff;font-style:normal;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--accent-1) 70%,#000) 0%,color-mix(in srgb,var(--accent-1) 35%,#000) 100%);box-shadow:0 8px 20px rgba(0,0,0,.14);}
 .vc-play{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.95);color:var(--accent-1);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 22px rgba(0,0,0,.35);transition:transform .25s ease;}
 .vc-play svg{width:30px;height:30px;margin-left:3px;}
@@ -1480,5 +1492,5 @@ ${taJs.init}
 ${frameFxJs}
 ${lbx.js}
 })();<\/script>
-${typeof wishesHtml_ === "function" ? wishesHtml_(s) : ""}${buildSectionNav_(s)}</body></html>`;
+${typeof wishesHtml_ === "function" ? wishesHtml_(s) : ""}${buildSectionNav_(s)}${typeof wibPosHtml_ === "function" ? wibPosHtml_(s) : ""}${typeof wibEditHtml_ === "function" ? wibEditHtml_(s) : ""}</body></html>`;
 }

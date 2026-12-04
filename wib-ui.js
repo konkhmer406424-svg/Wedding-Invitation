@@ -1393,18 +1393,19 @@ function restoreGuestFilesUI(){
 
 function buildTemplateChips(){
   const specs = [
-    { id:"tpl-heroTitle-km", items:TEMPLATES.heroTitle.km, target:"heroTitle", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
+    { id:"tpl-heroTitle-km", pair:"tpl-heroTitle-en", items:TEMPLATES.heroTitle.km, target:"heroTitle", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
     { id:"tpl-heroTitle-en", items:TEMPLATES.heroTitle.en, target:"heroTitleEn", toggleLabel:"Show templates", hideLabel:"Hide templates" },
-    { id:"tpl-eyebrow-km", items:TEMPLATES.eyebrow.km, target:"eyebrow", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
+    { id:"tpl-eyebrow-km", pair:"tpl-eyebrow-en", items:TEMPLATES.eyebrow.km, target:"eyebrow", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
     { id:"tpl-eyebrow-en", items:TEMPLATES.eyebrow.en, target:"eyebrowEn", toggleLabel:"Show templates", hideLabel:"Hide templates" },
-    { id:"tpl-welcome-km", items:TEMPLATES.welcomeText.km, target:"welcomeText", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
+    { id:"tpl-welcome-km", pair:"tpl-welcome-en", items:TEMPLATES.welcomeText.km, target:"welcomeText", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
     { id:"tpl-welcome-en", items:TEMPLATES.welcomeText.en, target:"welcomeTextEn", toggleLabel:"Show templates", hideLabel:"Hide templates" },
-    { id:"tpl-thanks-km", items:TEMPLATES.thanksText.km, target:"thanksText", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
+    { id:"tpl-thanks-km", pair:"tpl-thanks-en", items:TEMPLATES.thanksText.km, target:"thanksText", toggleLabel:"មើលគំរូ", hideLabel:"លាក់គំរូ" },
     { id:"tpl-thanks-en", items:TEMPLATES.thanksText.en, target:"thanksTextEn", toggleLabel:"Show templates", hideLabel:"Hide templates" }
   ];
   function truncate(text, max){
     return text.length > max ? text.slice(0, max).trim() + "…" : text;
   }
+  const built = {};   // id -> { spec, list }  (so a Khmer sample can also fill the English one)
   specs.forEach(spec => {
     const row = $(spec.id);
     if(!row) return;
@@ -1435,6 +1436,7 @@ function buildTemplateChips(){
     row.innerHTML = "";
     row.appendChild(toggleBtn);
     row.appendChild(list);
+    built[spec.id] = { spec, list };
 
     list.querySelectorAll(".template-chip-lg").forEach(chip => {
       chip.addEventListener("click", () => {
@@ -1442,6 +1444,16 @@ function buildTemplateChips(){
         state[spec.target] = text;
         const el = $(spec.target);
         if(el) el.value = text;
+        // Khmer sample N → English sample N too (the English box is filled only when it is empty or still holds a sample, never over the person's own English text)
+        const pr = spec.pair && built[spec.pair];
+        if(pr){
+          const cur = String(state[pr.spec.target] || "").trim(), en = pr.spec.items[+chip.dataset.i];
+          if(en && (!cur || pr.spec.items.indexOf(state[pr.spec.target]) >= 0)){
+            state[pr.spec.target] = en;
+            const el2 = $(pr.spec.target); if(el2) el2.value = en;
+            pr.list.querySelectorAll(".template-chip-lg").forEach(c => c.classList.toggle("chosen", +c.dataset.i === +chip.dataset.i));
+          }
+        }
         list.querySelectorAll(".template-chip-lg").forEach(c => c.classList.remove("chosen"));
         chip.classList.add("chosen");
         list.style.display = "none";   // choice made: fold the list away again
@@ -1549,7 +1561,14 @@ function updateEventDateReadback_(){
 function update(){
   if(typeof applyEnLang_ === "function") applyEnLang_();   // show/hide English boxes + switch
   saveDraft();
-  $("frame").srcdoc = renderInvitation(Object.assign({}, state, { __preview:true }));
+  renderPreview_();
+}
+
+// Preview: draws the invitation in the iframe. __editSel keeps the element selected by the click-to-edit sheet (wib-edit.js);
+// wibSetPreview_ keeps the preview scroll position when it is redrawn.
+function renderPreview_(){
+  const html = renderInvitation(Object.assign({}, state, { __preview:true, __editSel:(window.WIB_ED && WIB_ED.sel) || null, __editSec:(window.WIB_ED && WIB_ED.secSel) || null }));
+  if(typeof wibSetPreview_ === "function") wibSetPreview_(html); else $("frame").srcdoc = html;
 }
 
 let updateTimer = null;
@@ -1557,7 +1576,7 @@ function scheduleUpdate(){
   saveDraft();
   if(updateTimer) clearTimeout(updateTimer);
   updateTimer = setTimeout(() => {
-    $("frame").srcdoc = renderInvitation(Object.assign({}, state, { __preview:true }));
+    renderPreview_();
   }, 450);
 }
 
@@ -1716,7 +1735,7 @@ function normalizeImported(raw){
   s.venueMapLink = /^https?:\/\/\S+$/i.test(bkStr(r.venueMapLink, 2000).trim()) ? bkStr(r.venueMapLink, 2000).trim() : "";
   s.guestNamesFileRaw = bkStr(r.guestNamesFileRaw, 500000);
   s.theme = (typeof r.theme === "string" && hasOwn(THEMES, r.theme)) ? r.theme : defaultState.theme;
-  ["kbachFrame","blockFrame","blockFrameSize","lyColor","lyOpen","kbachBg","frameFit","frameOpacity","frameSpread","frameSpreadMore","frameSnap","frameFx","bgFit","bgOpacity","bgBlur","fontKm","fontEn","galleryStyle","coverArt","textAnim","layout","venueCoords","videoUrl","coverBlur","coverFocusX","coverFocusY","coverSharp","coverVeil","sealBtn","sealSize","textFx","flowerSet"]
+  ["kbachFrame","blockFrame","blockFrameSize","lyColor","lyOpen","kbachBg","frameFit","frameOpacity","frameSpread","frameSpreadMore","frameSnap","frameFx","bgFit","bgOpacity","bgBlur","fontKm","fontEn","galleryStyle","coverArt","textAnim","layout","venueCoords","videoUrl","coverBlur","coverFocusX","coverFocusY","coverSharp","coverVeil","sealBtn","sealSize","textFx","flowerSet","coverZoom","coverOff"]
     .forEach(k => { if(r[k] !== undefined) s[k] = r[k]; });
   s.galleryArts = Array.isArray(r.galleryArts) ? r.galleryArts : (typeof r.galleryArt === "string" ? [r.galleryArt] : []);   // cleaned by migrateStyle_
   if(!hasOwn(COVER_ART, s.coverArt)) s.coverArt = "none";
@@ -1745,6 +1764,8 @@ function normalizeImported(raw){
   s.khqrGroom = bkImg(r.khqrGroom || r.khqrImage);
   s.khqrBride = bkImg(r.khqrBride);
   s.dressColors = r.dressColors;   // cleaned by migrateStyle_
+  s.pos = r.pos;   // cleaned by migrateStyle_ (free position / size of the texts, wib-edit.js)
+  s.secOrder = r.secOrder; s.secTitles = r.secTitles; s.secOff = r.secOff; s.photoAdj = r.photoAdj;   // cleaned by migrateStyle_ (section order + edited headings, wib-edit.js)
   s.siteSlug = /^[A-Za-z0-9_-]{1,120}$/.test(r.siteSlug || "") ? r.siteSlug : "";
   s.publishedUrl = /^https:\/\/[^\s"'<>]+$/.test(r.publishedUrl || "") ? r.publishedUrl : "";
   s.publishToken = "";   // never taken from a file

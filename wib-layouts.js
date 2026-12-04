@@ -267,6 +267,7 @@ body.guest-mode .lang-toggle,body.guest-mode .fx-toggle{top:16px !important;}
 .ly-pf{position:relative;margin:14px auto;}
 .ly-pf-fr{display:block;width:100%;height:auto;position:relative;z-index:2;pointer-events:none;}
 .ly-pf-ph{position:absolute;inset:0;z-index:1;background-color:color-mix(in srgb,var(--accent-1) 14%,transparent);background-size:cover;background-position:center 25%;background-repeat:no-repeat;}
+.ly-pf-ph[data-z]{overflow:hidden;}.ly-pf-ph[data-z]::before{content:"";position:absolute;inset:0;background:inherit;background-position:var(--pfx,50%) var(--pfy,25%);transform:scale(var(--cz,1));transform-origin:var(--pfx,50%) var(--pfy,25%);}
 .ly-pf-big{margin-left:50%;margin-right:0;transform:translateX(calc(-50% + var(--dx,0%)));max-width:none;}
 .ly-pf.ly-missing{aspect-ratio:4/5;}
 .ly-pf.ly-missing .ly-pf-fr{display:none;}
@@ -292,7 +293,10 @@ ${ly.dark ? ".ly-orn-wrap::before{content:'';position:absolute;inset:-12% -18%;z
 }
 
 // ---------- hero pieces (inside the first screen of the invitation) ----------
-function lyPhotoFrame_(spec, src, extraCls){
+// ពង្រីក/រំកិលរូប៖ cover (coverZoom + coverFocusX/Y) · Pre-wedding ម្តងមួយ (photoAdj[i])
+function wibCoverAdj_(s){ const z = Number(s && s.coverZoom) || 100; if(z <= 100) return null; const f = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d); return { z: Math.min(300, z), x: f(s.coverFocusX, 50), y: f(s.coverFocusY, 35) }; }
+function wibPhotoAdj_(s, i){ const a = s && s.photoAdj && s.photoAdj[i]; return a ? { z: Math.min(300, Math.max(100, Number(a.z) || 100)), x: Number(a.x), y: Number(a.y) } : null; }
+function lyPhotoFrame_(spec, src, extraCls, adj){
   // spec.hole = the round opening of the frame, in % of the frame picture (cx,cy = centre, rx,ry = radius).
   // When given, the photo is fitted INSIDE that opening (centred in it). Otherwise the old clip shape is used.
   let clip = "";
@@ -304,7 +308,7 @@ function lyPhotoFrame_(spec, src, extraCls){
   }
   if(spec && spec.photoPos) clip += `background-position:${spec.photoPos};`;
   const ph = (src ? `background-image:url('${src}');` : "") + (spec && spec.photoDx ? `left:${spec.photoDx}%;right:${-spec.photoDx}%;` : "");
-  return `<div class="ly-pf${spec && spec.big ? " ly-pf-big" : ""}${extraCls || ""}" style="width:${spec && spec.width ? spec.width : "60%"}${spec && spec.frameDx ? `;--dx:${spec.frameDx}%` : ""}"><div class="ly-pf-ph" style="${ph}${clip}"></div>${lyImg_(spec, "ly-pf-fr")}</div>`;
+  return `<div class="ly-pf${spec && spec.big ? " ly-pf-big" : ""}${extraCls || ""}" style="width:${spec && spec.width ? spec.width : "60%"}${spec && spec.frameDx ? `;--dx:${spec.frameDx}%` : ""}"><div class="ly-pf-ph"${adj ? ' data-z="1"' : ""} style="${ph}${clip}${adj ? `--cz:${(adj.z / 100).toFixed(2)};--pfx:${adj.x}%;--pfy:${adj.y}%;` : ""}"></div>${lyImg_(spec, "ly-pf-fr")}</div>`;
 }
 function lyNameFrame_(spec, text, isPlaceholder){
   const fill = spec && spec.fill ? ` ly-fill" style="--nf-fill:${spec.fill};` : `" style="`;
@@ -325,11 +329,11 @@ function lyHeroParts_(s, lang, ctx){
   const pre = A.orn ? `<div class="ly-orn-wrap" style="width:${A.orn.width || "60%"}">${lyImg_(A.orn, "ly-orn")}</div>` : "";
   let mid = "";
   if(ly.kind === "single"){
-    mid = lyPhotoFrame_(A.photo, ctx.rawCover || "", "");
+    mid = lyPhotoFrame_(A.photo, ctx.rawCover || "", "", wibCoverAdj_(s));
   }else if(ly.kind === "pair"){
     const real = (s.photos || []).filter(Boolean), art = ctx.artUrls || [];
     const g = real[0] || art[0] || "", b = real[1] || art[1] || "";
-    mid = `<div class="ly-pair"><div class="ly-col">${lyPhotoFrame_(A.photo, g, "")}<p class="ly-cap">${T.groom}</p></div><div class="ly-col">${lyPhotoFrame_(A.photo2, b, "")}<p class="ly-cap">${T.bride}</p></div></div>`;
+    mid = `<div class="ly-pair"><div class="ly-col">${lyPhotoFrame_(A.photo, g, "", wibPhotoAdj_(s, 0))}<p class="ly-cap">${T.groom}</p></div><div class="ly-col">${lyPhotoFrame_(A.photo2, b, "", wibPhotoAdj_(s, 1))}<p class="ly-cap">${T.bride}</p></div></div>`;
   }
   return { pre, mid, post: lyGuestBlock_(s, ly, lang) };
 }
