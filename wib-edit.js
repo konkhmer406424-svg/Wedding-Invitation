@@ -146,7 +146,14 @@ function wibEditRuntime(cfg){
         parent.postMessage({ wibEdit: 1, type: "cover" }, "*");
         return;
       }
-      if(!secEl) return;
+      if(!secEl){
+        /* ចុចលើផ្ទៃទទេនៃផ្នែកលើគេ (Hero) → ឧបករណ៍ពណ៌ */
+        if(e.target.closest(".hero") && !e.target.closest("a,button,input,select,textarea,video,iframe,label,summary")){
+          e.preventDefault(); e.stopPropagation();
+          parent.postMessage({ wibEdit: 1, type: "color" }, "*");
+        }
+        return;
+      }
       if(!e.target.closest(".section-title") && e.target.closest("a,button,input,select,textarea,video,iframe,label,summary")) return;
       e.preventDefault(); e.stopPropagation();
       selEl = null; hideHandles(); mark(null, "wib-ed-sel"); markSec(secEl);
@@ -165,69 +172,15 @@ function wibEditRuntime(cfg){
     parent.postMessage({ wibEdit: 1, type: "pick", role: m.role, lang: langOf(m.el), idx: indexOf(m), pid: pid, text: txt, sec: secEl ? secEl.getAttribute("data-nav") : "", present: secEl ? presentKeys(secEl) : [] }, "*");
   }, true);
 
-  /* ---- ចំណុចអូស: ✥ រំកិល · ◢ ប្តូរទំហំ (ដំណាក់កាលទី ៣) ---- */
-  var P = window.WIB_POSAPI || null, hMove = null, hScale = null, selPid = null;
+  /* ដកចំណុចអូស ✥ ◢ ចេញ — ចុចលើធាតុក្នុង Preview នឹងបើកឧបករណ៍ត្រូវគ្នាក្នុងប្រអប់អណ្តែតវិញ (អក្សរ · រូបភាព · ពណ៌) */
+  var selPid = null;
   function pidFor(sel, el, role){
     var sec = el.closest(".lang-section"); if(!sec) return null;
     var i = Array.prototype.indexOf.call(sec.querySelectorAll(sel), el);
     return i < 0 ? null : role + ":" + i;
   }
-  function r1(n){ return Math.round(n * 10) / 10; }
-  function hideHandles(){
-    if(hMove){ hMove.remove(); hScale.remove(); }
-    hMove = hScale = null; selPid = null;
-  }
-  function place(){
-    if(!hMove || !selEl) return;
-    var r = selEl.getBoundingClientRect();
-    hMove.style.left = Math.max(2, r.left - 13) + "px"; hMove.style.top = Math.max(2, r.top - 13) + "px";
-    hScale.style.left = Math.min(window.innerWidth - 28, r.right - 13) + "px"; hScale.style.top = (r.bottom - 13) + "px";
-    requestAnimationFrame(place);
-  }
-  function mkHandle(cls, txt, title, mode){
-    var h = document.createElement("span");
-    h.className = "wib-ed-ui wib-ed-hd " + cls; h.textContent = txt; h.title = title;
-    document.body.appendChild(h);
-    h.addEventListener("pointerdown", function(e){
-      if(!P || !selPid || !selEl) return;
-      var r = selEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      h._g = { p0: P.get(selPid), x0: e.clientX, y0: e.clientY, u: P.unit(), cx: cx, cy: cy, d0: Math.max(10, Math.sqrt(Math.pow(e.clientX - cx, 2) + Math.pow(e.clientY - cy, 2))) };
-      try{ h.setPointerCapture(e.pointerId); }catch(err){}
-      e.preventDefault(); e.stopPropagation();
-    });
-    h.addEventListener("pointermove", function(e){
-      var g = h._g; if(!g) return;
-      var p = { x: g.p0.x, y: g.p0.y, s: g.p0.s };
-      if(mode === "move"){
-        p.x = r1(g.p0.x + (e.clientX - g.x0) / g.u); p.y = r1(g.p0.y + (e.clientY - g.y0) / g.u);
-        p.x = Math.max(-100, Math.min(100, p.x)); p.y = Math.max(-100, Math.min(100, p.y));
-      }else{
-        var d = Math.sqrt(Math.pow(e.clientX - g.cx, 2) + Math.pow(e.clientY - g.cy, 2));
-        p.s = Math.max(0.3, Math.min(4, Math.round(g.p0.s * d / g.d0 * 100) / 100));
-      }
-      h._p = p; P.set(selPid, p);
-    });
-    function end(){
-      var g = h._g; h._g = null;
-      if(g && h._p){
-        var p = P.get(selPid);
-        parent.postMessage({ wibEdit: 1, type: "pos", pid: selPid, x: p.x, y: p.y, s: p.s }, "*");
-      }
-      h._p = null;
-    }
-    h.addEventListener("pointerup", end);
-    h.addEventListener("pointercancel", end);
-    h.addEventListener("click", function(e){ e.stopPropagation(); e.preventDefault(); });
-    return h;
-  }
-  function showHandles(pid){
-    hideHandles();
-    if(!P || !pid || !selEl) return;
-    selPid = pid;
-    hMove = mkHandle("wib-ed-hd-move", "✥", "អូសដើម្បីរំកិល", "move");
-    hScale = mkHandle("wib-ed-hd-scale", "◢", "អូសដើម្បីប្តូរទំហំ", "scale");
-    place();
-  }
+  function hideHandles(){ selPid = null; }
+  function showHandles(pid){ selPid = pid; }
 
   /* ចាប់យកការជ្រើសពីមុន (ក្រោយ Preview គូរឡើងវិញ) */
   if(cfg.sel){
@@ -243,72 +196,6 @@ function wibEditRuntime(cfg){
     var rootEl = document.getElementById("section-" + (cfg.secSel.lang === "en" ? "en" : "km"));
     var se = rootEl ? rootEl.querySelector('section[data-nav="' + cfg.secSel.key + '"]') : null;
     if(se) markSec(se);
-  }
-
-  /* ---- ចំណុចផ្តោតរូបគម្រប (អូស) ---- */
-  var heroes = document.querySelectorAll(".hero.has-cover:not(.cover-art)");
-  Array.prototype.forEach.call(heroes, function(h){
-    var m = document.createElement("div");
-    m.className = "wib-ed-ui wib-ed-focus";
-    m.title = "អូសដើម្បីប្តូរចំណុចផ្តោតនៃរូបគម្រប";
-    m.innerHTML = "<i></i>";
-    h.appendChild(m);
-    var drag = false;
-    function move(e){
-      var r = h.getBoundingClientRect();
-      if(!r.width || !r.height) return;
-      var x = Math.max(0, Math.min(100, Math.round((e.clientX - r.left) / r.width * 100)));
-      var y = Math.max(0, Math.min(100, Math.round((e.clientY - r.top) / r.height * 100)));
-      Array.prototype.forEach.call(heroes, function(o){
-        o.style.setProperty("--fx", x + "%");
-        o.style.setProperty("--fy", y + "%");
-      });
-      m._x = x; m._y = y;
-    }
-    m.addEventListener("pointerdown", function(e){
-      drag = true; m._x = null;
-      try{ m.setPointerCapture(e.pointerId); }catch(err){}
-      e.preventDefault(); e.stopPropagation();
-    });
-    m.addEventListener("pointermove", function(e){ if(drag) move(e); });
-    function end(){
-      if(!drag) return; drag = false;
-      if(m._x != null) parent.postMessage({ wibEdit: 1, type: "focus", x: m._x, y: m._y }, "*");
-    }
-    m.addEventListener("pointerup", end);
-    m.addEventListener("pointercancel", end);
-    m.addEventListener("click", function(e){ e.stopPropagation(); e.preventDefault(); });
-  });
-
-  /* ---- ទំហំត្រានៅអេក្រង់ដំបូង (អូសជ្រុង) ---- */
-  var oc = document.getElementById("openCover");
-  var wrap = oc ? oc.querySelector(".oc-sealwrap") : null;
-  if(wrap){
-    var hd = document.createElement("span");
-    hd.className = "wib-ed-ui wib-ed-seal-h";
-    hd.title = "អូសដើម្បីប្តូរទំហំត្រា";
-    wrap.appendChild(hd);
-    var dr = false, size = 0;
-    hd.addEventListener("pointerdown", function(e){
-      dr = true; size = 0;
-      try{ hd.setPointerCapture(e.pointerId); }catch(err){}
-      e.preventDefault(); e.stopPropagation();
-    });
-    hd.addEventListener("pointermove", function(e){
-      if(!dr) return;
-      var r = wrap.getBoundingClientRect();
-      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      var d = Math.sqrt(Math.pow(e.clientX - cx, 2) + Math.pow(e.clientY - cy, 2));
-      size = Math.max(40, Math.min(220, Math.round(d * 1.4142)));
-      wrap.style.setProperty("--seal-size", size + "px");
-    });
-    function endSeal(){
-      if(!dr) return; dr = false;
-      if(size) parent.postMessage({ wibEdit: 1, type: "seal", size: size }, "*");
-    }
-    hd.addEventListener("pointerup", endSeal);
-    hd.addEventListener("pointercancel", endSeal);
-    hd.addEventListener("click", function(e){ e.stopPropagation(); e.preventDefault(); });
   }
 
   /* ---- បើក/បិទរបៀបកែ ពីទំព័រមេ ---- */
@@ -357,15 +244,21 @@ function wibSetPreview_(html){
   if(!f) return;
   var y = 0, oldDoc = null;
   try{ oldDoc = f.contentDocument; y = (f.contentWindow && f.contentWindow.pageYOffset) || 0; }catch(e){}
+  /* ពេលទើបកែអ្វីមួយ → ក្រោយគូរឡើងវិញ បង្ហាញស៊ុមបៃតង «✓ បានកែ» លើកន្លែងដែលបានកែ */
+  var flashReq = !!(WIB_ED.flashAt && Date.now() - WIB_ED.flashAt < 4000), flashKey = WIB_ED.flashKey || null;
+  WIB_ED.flashAt = 0;
   f.srcdoc = html;
-  if(!(y > 0)) return;
+  if(!(y > 0) && !flashReq) return;
   function restore(){
     try{
       var d = f.contentDocument, w = f.contentWindow;
       if(!d || d === oldDoc) return false;
       if(d.getElementById("openCover")) return true;   // អេក្រង់បើកកំពុងបង្ហាញ → ចាប់ពីលើ
-      w.scrollTo(0, y);
-      if(WIB_ED.scrollSec){ try{ var ss = d.querySelector('#section-' + WIB_ED.scrollSec.lang + ' section[data-nav="' + WIB_ED.scrollSec.key + '"]'); if(ss) ss.scrollIntoView({ block: "center" }); }catch(e){} WIB_ED.scrollSec = null; }
+      if(y > 0){
+        w.scrollTo(0, y);
+        if(WIB_ED.scrollSec){ try{ var ss = d.querySelector('#section-' + WIB_ED.scrollSec.lang + ' section[data-nav="' + WIB_ED.scrollSec.key + '"]'); if(ss) ss.scrollIntoView({ block: "center" }); }catch(e){} WIB_ED.scrollSec = null; }
+      }
+      if(flashReq) setTimeout(function(){ try{ if(f.contentDocument === d) wibFlashPreview_(d, flashKey); }catch(e){} }, 450);
       return true;
     }catch(e){ return true; }
   }
@@ -379,6 +272,39 @@ function wibSetPreview_(html){
   f.addEventListener("load", onLoad);
 }
 
+/* ស៊ុមបៃតង + ស្លាក «✓ បានកែ» លើធាតុក្នុង Preview ដែលទើបកែ (រំកិលទៅរកបើនៅក្រៅអេក្រង់) */
+function wibFlashPreview_(d, key){
+  var el = null, sel = WIB_ED.sel, i, j, list;
+  function visible(x){ return !!(x && x.getClientRects && x.getClientRects().length); }
+  if(sel && sel.role){
+    for(i = 0; i < WIB_ROLES_.length && !el; i++){
+      if(WIB_ROLES_[i][0] !== sel.role) continue;
+      list = d.querySelectorAll(WIB_ROLES_[i][1]);
+      if(visible(list[sel.idx])) el = list[sel.idx];
+    }
+  }
+  var map = WIB_ED.scrollMap || {};
+  if(!el && key && map[key]){
+    for(i = 0; i < map[key].length && !el; i++){
+      list = d.querySelectorAll(map[key][i]);
+      for(j = 0; j < list.length; j++){ if(visible(list[j])){ el = list[j]; break; } }
+    }
+  }
+  if(!el || !d.body) return;
+  var w = d.defaultView, r = el.getBoundingClientRect();
+  if(r.bottom < 70 || r.top > w.innerHeight - 70){ try{ el.scrollIntoView({ block: "center" }); }catch(e){} r = el.getBoundingClientRect(); }
+  var old = d.getElementById("wib-flash-ov"); if(old && old.parentNode) old.parentNode.removeChild(old);
+  var ov = d.createElement("div"); ov.id = "wib-flash-ov";
+  ov.style.cssText = "position:fixed;pointer-events:none;z-index:2147483600;box-sizing:border-box;border:3px solid #2f9e5a;border-radius:10px;box-shadow:0 0 0 6px rgba(47,158,90,.25);transition:opacity .6s ease;opacity:1;"
+    + "left:" + Math.max(2, r.left - 6) + "px;top:" + Math.max(2, r.top - 6) + "px;width:" + (r.width + 12) + "px;height:" + (r.height + 12) + "px;";
+  var tag = d.createElement("span");
+  tag.textContent = "✓ បានកែ";
+  tag.style.cssText = "position:absolute;left:0;" + (r.top > 40 ? "top:-28px;" : "bottom:-28px;") + "background:#2f9e5a;color:#fff;font:600 12px/1 sans-serif;padding:5px 10px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);";
+  ov.appendChild(tag); d.body.appendChild(ov);
+  setTimeout(function(){ ov.style.opacity = "0"; }, 1500);
+  setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); }, 2200);
+}
+
 (function wibEditParent(){
   var KM_LABEL = {
     groomName: "ឈ្មោះកូនកម្លោះ", brideName: "ឈ្មោះកូនក្រមុំ", eyebrow: "ពាក្យអញ្ជើញខ្លី",
@@ -388,7 +314,6 @@ function wibSetPreview_(html){
   };
   var MULTI = { welcomeText: 1, thanksText: 1 };
   var HOST_KEYS = ["host1F", "host1M", "host2F", "host2M"];
-  var QUICK = ["color", "font", "anim", "tfx", "frame", "bg"];   // លំដាប់ដូចក្នុង Builder
   var classic = false;   // true = បង្ហាញ Builder ពេញដូចដើម
   try{ classic = localStorage.getItem("wib-classic") === "1"; }catch(e){}
 
@@ -472,29 +397,13 @@ function wibSetPreview_(html){
   refreshChip();
   if(prevCol) prevCol.appendChild(chip);
 
-  /* ---------- ប្រអប់កែ (bottom sheet) ---------- */
-  var sheet = document.createElement("div");
-  sheet.className = "wib-ed-sheet"; sheet.hidden = true;
-  sheet.innerHTML = '<div class="wes-head"><b id="wesTitle"></b>'
-    + '<button type="button" class="wes-btn" id="wesJump" title="បើកផ្នែកពេញនៃធាតុនេះ">⚙ ផ្នែកពេញ</button>'
-    + '<button type="button" class="wes-btn" id="wesClose" aria-label="បិទ">✕</button></div>'
-    + '<div id="wesFields"></div>'
-    + '<div id="wesSec"></div>'
-    + '<div class="wes-quick" id="wesQuick"></div>'
-    + '<div class="wes-quick" id="wesPos" style="margin-top:6px;"><button type="button" class="wes-btn" id="wesPosOne">↺ ទីតាំងធាតុនេះ</button><button type="button" class="wes-btn" id="wesPosAll">↺ ទីតាំងទាំងអស់</button></div>'
-    + '<p class="wes-hint">ចុចប៊ូតុងខាងលើ ដើម្បីបើកតែផ្នែកនោះ · អូសក្បាលប្រអប់ដើម្បីរំកិល · អូស ✥ ដើម្បីរំកិលអត្ថបទ · អូស ◢ ដើម្បីប្តូរទំហំ ក្នុង Preview · Esc ដើម្បីបិទ</p>';
-  if(prevCol) prevCol.appendChild(sheet);
-
   function frameWin(){ var f = $id("frame"); return f ? f.contentWindow : null; }
   function postFrame(msg){ var w = frameWin(); if(w){ try{ w.postMessage(msg, "*"); }catch(e){} } }
 
-  function closeSheet(){
-    sheet.hidden = true;
+  /* ដកការជ្រើសធាតុ (ស៊ុមចំណាំក្នុង Preview) */
+  function clearSelection(){
     WIB_ED.sel = null; WIB_ED.rec = null; WIB_ED.secSel = null;
     postFrame({ wibEditCmd: "clear" });
-    if(WIB_ED.dirty.timeline && typeof buildTimeline === "function") buildTimeline();
-    if(WIB_ED.dirty.contacts && typeof buildContacts === "function") buildContacts();
-    WIB_ED.dirty = {};
   }
 
   chip.addEventListener("click", function(){
@@ -502,11 +411,10 @@ function wibSetPreview_(html){
     try{ localStorage.setItem("wib-edit-on", WIB_ED.on ? "1" : "0"); }catch(e){}
     refreshChip();
     postFrame({ wibEditCmd: "mode", on: WIB_ED.on });
-    if(!WIB_ED.on) closeSheet();
+    if(!WIB_ED.on){ closeWin(); clearSelection(); }
   });
-  $id("wesClose").addEventListener("click", closeSheet);
   document.addEventListener("keydown", function(e){
-    if(e.key === "Escape" && !(prevCol && prevCol.classList.contains("expanded"))){ if(!win.hidden) closeWin(); else if(!sheet.hidden) closeSheet(); }
+    if(e.key === "Escape" && !(prevCol && prevCol.classList.contains("expanded"))){ if(!win.hidden){ closeWin(); clearSelection(); } }
   });
 
   /* ---------- ប្រអប់អណ្តែត (អូសរំកិលបាន) បង្ហាញតែផ្នែកដែលជ្រើស ---------- */
@@ -579,6 +487,7 @@ function wibSetPreview_(html){
     video:    ['section[data-nav="video"]'],
     khqr:     ['section[data-nav="gift"]']
   };
+  WIB_ED.scrollMap = PREVIEW_SCROLL;
   function previewScrollTo(key){
     var list = PREVIEW_SCROLL[key]; if(!list) return;
     var f = $id("frame"), d = null; try{ d = f && f.contentDocument; }catch(err){}
@@ -615,10 +524,10 @@ function wibSetPreview_(html){
     font: "ជ្រើសពុម្ពអក្សរខ្មែរ និង English ដាច់ពីគ្នា។",
     anim: "ជ្រើសចលនាអត្ថបទ ពេលបើកធៀប និងពេល Scroll។",
     tfx: "ជ្រើសឥទ្ធិពលអក្សរ លើចំណងជើង និងឈ្មោះ។",
-    cover: "ជ្រើសអេក្រង់បើកធៀប និងត្រា។ ទំហំត្រាអូសបានលើ Preview។",
+    cover: "ជ្រើសអេក្រង់បើកធៀប និងត្រា រួចកំណត់ទំហំត្រាតាមគ្រាប់រំកិល។",
     frame: "ជ្រើសស៊ុម ឬ upload រូបស៊ុមផ្ទាល់ខ្លួន។",
     bg: "ជ្រើសផ្ទៃខាងក្រោយ និងកម្រិតព្រិល។",
-    photo: "ជ្រើសរូបគម្រប និងរូប Pre-wedding (JPG/PNG) អូស ⋮⋮ ដើម្បីប្តូរលំដាប់។",
+    photo: "ជ្រើសរូបគម្រប និងរូប Pre-wedding (JPG/PNG) · ពង្រីក/រំកិលរូបតាមគ្រាប់រំកិលខាងលើ · អូស ⋮⋮ ដើម្បីប្តូរលំដាប់។",
     music: "ជ្រើសចម្រៀងមួយ ឬ upload MP3 រួចកំណត់ចំណុចចាប់ផ្តើម។",
     video: "បិទភ្ជាប់ Link វិឌីអូ (YouTube ល្អបំផុត)។ ទុកទទេ = មិនបង្ហាញ។",
     map: "បិទភ្ជាប់ Link Google Maps (ស្រេចចិត្ត)។",
@@ -671,7 +580,6 @@ function wibSetPreview_(html){
   var held = [], curKey = null;
   try{ var sp = JSON.parse(localStorage.getItem("wib-win-pos") || "null"); if(sp && isFinite(sp.l) && isFinite(sp.t)){ win.style.left = sp.l + "px"; win.style.top = sp.t + "px"; win._moved = true; } }catch(e){}
   makeDraggable(win, win.querySelector(".wib-win-head"));
-  makeDraggable(sheet, sheet.querySelector(".wes-head"));
 
   function dockSync(){
     Array.prototype.forEach.call(document.querySelectorAll("[data-k]"), function(b){ b.classList.toggle("on", b.dataset.k === curKey); });
@@ -692,7 +600,7 @@ function wibSetPreview_(html){
       var ph = document.createComment("wib-held");
       n.parentNode.replaceChild(ph, n); body.appendChild(n); held.push({ node: n, ph: ph });
     });
-    if(extraEl) body.appendChild(extraEl);
+    if(extraEl){ if(extraEl._first && body.firstChild) body.insertBefore(extraEl, body.firstChild); else body.appendChild(extraEl); }
     $id("wwTitle").textContent = title;
     var hEl = $id("wwHint"), hTxt = HINTS[key] || (String(key).indexOf("fs:") === 0 ? "វាយ ឬជ្រើសក្នុងប្រអប់នេះ — Preview ប្តូរភ្លាមៗ។" : "");
     hEl.textContent = hTxt ? "👉 " + hTxt : ""; hEl.hidden = !hTxt;
@@ -715,9 +623,11 @@ function wibSetPreview_(html){
     closeWin();
     if(d.build){ openWin(k, d.ic + " " + d.t, [], null, d.build()); return; }
     var nodes = d.nodes().filter(Boolean);
-    if(nodes.length){ openWin(k, d.ic + " " + d.t, nodes); previewScrollTo(k); }
+    if(WIB_ED.sel || WIB_ED.secSel){ clearSelection(); }
+    var ex = extraFor(k, {});
+    if(nodes.length || ex){ openWin(k, d.ic + " " + d.t, nodes, null, ex); previewScrollTo(k); }
   }
-  $id("wwClose").addEventListener("click", closeWin);
+  $id("wwClose").addEventListener("click", function(){ closeWin(); clearSelection(); });
 
   /* ---------- ផ្តល់ដំណឹង ថាបានកែហើយ ---------- */
   var toast = document.createElement("div"); toast.className = "wib-toast"; toast.setAttribute("role", "status");
@@ -734,7 +644,7 @@ function wibSetPreview_(html){
   /* សារច្បាស់លាស់ ពី wib-pickers.js (ជ្រើសរូបភាព លុប អូស ។ល។) — ឈ្នះសារទូទៅ */
   document.addEventListener("wib:edited", function(ev){
     var d = ev.detail || {};
-    specificAt = Date.now(); clearTimeout(notifyT);
+    specificAt = Date.now(); clearTimeout(notifyT); queueFlash();
     showToast((d.kind === "pick" ? "✓ បានជ្រើស" : "✓ បានកែ") + (d.label ? "៖ " + d.label : "") + " — មើលលទ្ធផលក្នុង Preview");
   });
   function clickable(t, root){
@@ -746,16 +656,10 @@ function wibSetPreview_(html){
     return false;
   }
   var wwBody = $id("wwBody");
-  wwBody.addEventListener("input", function(){ notifyEdit($id("wwTitle").textContent, 450); });
-  wwBody.addEventListener("change", function(){ notifyEdit($id("wwTitle").textContent, 80); });
-  wwBody.addEventListener("click", function(e){ if(clickable(e.target, wwBody)) notifyEdit($id("wwTitle").textContent, 150); });
-  sheet.addEventListener("input", function(){ notifyEdit($id("wesTitle").textContent, 450); });
-  sheet.addEventListener("change", function(){ notifyEdit($id("wesTitle").textContent, 80); });
-  sheet.addEventListener("click", function(e){
-    if(e.target.closest(".wes-head, [data-k]")) return;
-    if(clickable(e.target, sheet)) notifyEdit($id("wesTitle").textContent, 150);
-  });
-
+  function queueFlash(){ WIB_ED.flashKey = curKey || null; WIB_ED.flashAt = Date.now(); }
+  wwBody.addEventListener("input", function(){ queueFlash(); notifyEdit($id("wwTitle").textContent, 450); });
+  wwBody.addEventListener("change", function(){ queueFlash(); notifyEdit($id("wwTitle").textContent, 80); });
+  wwBody.addEventListener("click", function(e){ if(clickable(e.target, wwBody)){ queueFlash(); notifyEdit($id("wwTitle").textContent, 150); } });
   /* ---------- Dock ប៊ូតុងអណ្តែត ---------- */
   var dock = document.createElement("div");
   dock.className = "wib-dock" + (window.innerWidth < 900 ? " shut" : "");
@@ -793,7 +697,7 @@ function wibSetPreview_(html){
     fly.style.top = Math.max(6, Math.round(top)) + "px";
   }
   /* បញ្ជីនៅបើកដដែល ក្រោយជ្រើស — បិទដោយចុចក្រុមម្តងទៀត · ✕ · ឬ Esc (ពេលគ្មានប្រអប់កែបើក) */
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !fly.hidden && win.hidden && sheet.hidden){ closeFly(); } });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !fly.hidden && win.hidden){ closeFly(); } });
 
   function dockBtn(ic, tx, title){
     var b = document.createElement("button"); b.type = "button"; b.className = "wib-dg"; b.title = title || tx;
@@ -949,62 +853,6 @@ function wibSetPreview_(html){
     return lab;
   }
 
-  function openSheet(d){
-    var rec = fieldsFor(d);
-    WIB_ED.sel = { role: d.role, idx: d.idx, pid: d.pid || null };
-    if(!rec){
-      /* មិនអាចកែអត្ថបទតាមផ្ទាល់ → បើមានផ្នែក បង្ហាញតែប៊ូតុងរំកិលផ្នែក */
-      if(d.sec) openSecSheet({ key: d.sec, lang: d.lang, present: d.present, hasTitle: false }); else sheet.hidden = true;
-      return;
-    }
-    WIB_ED.rec = rec;
-    $id("wesTitle").textContent = "✎ " + rec.title;
-    var box = $id("wesFields"); box.innerHTML = "";
-    var rowWrap = null;
-    rec.fields.forEach(function(f, i){
-      var wrap = document.createElement("div"); wrap.className = "wes-f";
-      var lab = document.createElement("label"); lab.textContent = f.label;
-      var inp = (f.type === "area") ? document.createElement("textarea") : document.createElement("input");
-      if(f.type === "area") inp.rows = 3; else inp.type = f.type;
-      inp.value = f.get(d.text);
-      inp.addEventListener("input", function(){ f.set(inp.value); scheduleUpdate(); });
-      wrap.appendChild(lab); wrap.appendChild(inp);
-      if(f.type === "date" || f.type === "time"){
-        if(!rowWrap){ rowWrap = document.createElement("div"); rowWrap.className = "wes-row"; box.appendChild(rowWrap); }
-        rowWrap.appendChild(wrap);
-      }else{
-        box.appendChild(wrap);
-      }
-      if(i === 0 && d.focusFirst !== false && window.matchMedia && !window.matchMedia("(pointer:coarse)").matches){
-        setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} }, 30);
-      }
-    });
-    if(!rec.fields.length){
-      var p = document.createElement("p"); p.className = "wes-hint"; p.textContent = "មិនអាចរកប្រអប់ត្រូវគ្នាបានទេ — ចុច ⚙ ផ្នែកពេញ ដើម្បីកែ។";
-      box.appendChild(p);
-    }
-
-    renderSecRow(d.sec, d.present, d.lang, false);
-    showSheet();
-  }
-
-  function showSheet(){
-    /* ប៊ូតុងបើកតែផ្នែកនោះ (លំដាប់ដូច Builder) */
-    var q = $id("wesQuick"); q.innerHTML = "";
-    QUICK.forEach(function(k){
-      var d = secDef(k); if(!d) return;
-      var b = document.createElement("button"); b.type = "button"; b.className = "wes-btn"; b.dataset.k = k;
-      b.textContent = d.ic + " " + d.t;
-      b.addEventListener("click", function(){ openSection(k); });
-      q.appendChild(b);
-    });
-    refreshPosBtns();
-    sheet.hidden = false;
-    placeDefault(sheet, "bottom");
-    dockSync();
-    $id("wesJump").style.display = (WIB_ED.rec && WIB_ED.rec.jump) ? "" : "none";
-  }
-
   /* ---------- ផ្នែក៖ រំកិលឡើង/ចុះ + កែក្បាលពាក្យ ---------- */
   var SECBASE = ["welcome", "countdown", "program", "dress", "gallery", "video", "venue", "contacts", "gift", "thanks"];
   function secLabels(lang){ return (typeof LABELS !== "undefined" && LABELS[lang]) ? LABELS[lang] : {}; }
@@ -1014,60 +862,66 @@ function wibSetPreview_(html){
     SECBASE.forEach(function(k){ if(o.indexOf(k) < 0) o.push(k); });
     return o;
   }
-  function moveSec(key, dir, pres, lang){
-    var i = pres.indexOf(key), n = pres[i + dir];
-    if(i < 0 || !n) return;
-    var ord = curOrder();
-    ord.splice(ord.indexOf(key), 1);
-    var j = ord.indexOf(n);
-    ord.splice(dir < 0 ? j : j + 1, 0, key);
-    state.secOrder = ord;
-    pres = pres.slice(); pres.splice(i, 1); pres.splice(i + dir, 0, key);
-    WIB_ED.scrollSec = { key: key, lang: lang };
-    renderSecRow(key, pres, lang, WIB_ED.secTitleOn, WIB_ED.secHasTitle);
-    scheduleUpdate();
+  function presentNow(lang){
+    var f = $id("frame"), d = null; try{ d = f && f.contentDocument; }catch(e){}
+    var root = d && d.getElementById("section-" + (lang === "en" ? "en" : "km"));
+    if(!root) return [];
+    return Array.prototype.map.call(root.querySelectorAll("section[data-nav]"), function(x){ return x.getAttribute("data-nav"); }).filter(function(k){ return SECBASE.indexOf(k) > -1; });
   }
-  function renderSecRow(key, present, lang, withTitle, hasTitle){
-    var box = $id("wesSec"); box.innerHTML = "";
-    WIB_ED.secTitleOn = !!withTitle; WIB_ED.secHasTitle = !!hasTitle;
-    if(!key || SECBASE.indexOf(key) < 0){ box.style.display = "none"; WIB_ED.secSel = null; return; }
-    WIB_ED.secSel = { key: key, lang: lang === "en" ? "en" : "km" };
-    box.style.display = ""; box.className = "wes-sec";
-    var pres = (present || []).filter(function(k){ return SECBASE.indexOf(k) > -1; }), i = pres.indexOf(key);
-    var row = document.createElement("div"); row.className = "wes-sr";
-    var nm = document.createElement("b"); nm.textContent = "ផ្នែក៖ " + secName(key, lang);
-    var up = document.createElement("button"); up.type = "button"; up.className = "wes-btn"; up.textContent = "↑ ឡើង"; up.disabled = i <= 0;
-    var dn = document.createElement("button"); dn.type = "button"; dn.className = "wes-btn"; dn.textContent = "↓ ចុះ"; dn.disabled = i < 0 || i >= pres.length - 1;
-    up.addEventListener("click", function(){ moveSec(key, -1, pres, lang); });
-    dn.addEventListener("click", function(){ moveSec(key, 1, pres, lang); });
-    var off = document.createElement("button"); off.type = "button"; off.className = "wes-btn"; off.textContent = "✗ មិនប្រើ"; off.title = "លាក់ផ្នែកនេះពីធៀប (បើកមកវិញនៅ dock ☑)";
-    off.addEventListener("click", function(){ var o = Array.isArray(state.secOff) ? state.secOff.slice() : []; if(o.indexOf(key) < 0) o.push(key); state.secOff = o; closeSheet(); scheduleUpdate(); });
-    row.appendChild(nm); row.appendChild(up); row.appendChild(dn); row.appendChild(off); box.appendChild(row);
-    var def = secLabels(lang)[key + "Title"];
-    if(withTitle && hasTitle && def != null){
-      var cur = (state.secTitles && state.secTitles[key] && state.secTitles[key][lang]) || def;
-      var wrap = document.createElement("div"); wrap.className = "wes-f";
-      var lb = document.createElement("label"); lb.textContent = "ក្បាលពាក្យផ្នែក" + (lang === "en" ? " (English)" : "");
-      var inp = document.createElement("input"); inp.type = "text"; inp.maxLength = 80; inp.value = cur; inp.placeholder = def;
-      inp.addEventListener("input", function(){
-        if(!state.secTitles || typeof state.secTitles !== "object" || Array.isArray(state.secTitles)) state.secTitles = {};
-        var v = inp.value.trim(), o = state.secTitles[key] || (state.secTitles[key] = {});
-        if(!v || v === def) delete o[lang]; else o[lang] = v.slice(0, 80);
-        if(!o.km && !o.en) delete state.secTitles[key];
-        scheduleUpdate();
-      });
-      var rs = document.createElement("button"); rs.type = "button"; rs.className = "wes-btn"; rs.textContent = "↺ ពាក្យដើម"; rs.style.marginTop = "6px";
-      rs.addEventListener("click", function(){ inp.value = def; inp.dispatchEvent(new Event("input")); });
-      wrap.appendChild(lb); wrap.appendChild(inp); wrap.appendChild(rs); box.appendChild(wrap);
+  /* ប្រអប់ផ្នែក៖ កែក្បាលពាក្យ (ខ្មែរ + English បើបើក) · រំកិល ↑ ↓ · មិនប្រើ — បង្ហាញក្នុងឧបករណ៍ព័ត៌មាននីមួយៗ */
+  function buildSecBox(key, lang0){
+    if(SECBASE.indexOf(key) < 0) return null;
+    var wrap = document.createElement("div"); wrap.className = "wes-sec";
+    var langs = ["km"];
+    var enOn = !!($id("enLang") && $id("enLang").checked) || lang0 === "en";
+    if(enOn) langs.push("en");
+    var pres = presentNow(lang0 === "en" ? "en" : "km");
+    function btn(txt, title, fn, dis){
+      var b = document.createElement("button"); b.type = "button"; b.className = "wes-btn"; b.textContent = txt; if(title) b.title = title;
+      b.disabled = !!dis; if(dis) b.style.opacity = ".35";
+      b.addEventListener("click", fn); return b;
     }
-  }
-  function openSecSheet(d){
-    WIB_ED.sel = null; WIB_ED.rec = null;
-    $id("wesTitle").textContent = "▤ " + secName(d.key, d.lang);
-    $id("wesFields").innerHTML = "";
-    renderSecRow(d.key, d.present, d.lang, true, d.hasTitle);
-    showSheet();
-    var inp = $id("wesSec").querySelector("input"); if(inp){ try{ inp.focus({ preventScroll: true }); }catch(e){} }
+    function draw(){
+      wrap.innerHTML = "";
+      var i = pres.indexOf(key), isOff = secOffList().indexOf(key) > -1;
+      var row = document.createElement("div"); row.className = "wes-sr";
+      var nm = document.createElement("b"); nm.textContent = "▤ ផ្នែក៖ " + secName(key, "km"); row.appendChild(nm);
+      row.appendChild(btn("↑ ឡើង", "រំកិលផ្នែកនេះឡើងលើ", function(){ moveSec(key, -1); }, i <= 0));
+      row.appendChild(btn("↓ ចុះ", "រំកិលផ្នែកនេះចុះក្រោម", function(){ moveSec(key, 1); }, i < 0 || i >= pres.length - 1));
+      row.appendChild(btn(isOff ? "✓ ប្រើវិញ" : "✗ មិនប្រើ", "លាក់/បង្ហាញផ្នែកនេះក្នុងធៀប", function(){
+        var o = secOffList().filter(function(x){ return x !== key; }); if(!isOff) o.push(key); setSecOff(o); draw();
+      }));
+      wrap.appendChild(row);
+      langs.forEach(function(L){
+        var def = secLabels(L)[key + "Title"]; if(def == null) return;
+        var cur = (state.secTitles && state.secTitles[key] && state.secTitles[key][L]) || def;
+        var f = document.createElement("div"); f.className = "wes-f";
+        var lb = document.createElement("label"); lb.textContent = "ក្បាលពាក្យផ្នែក" + (L === "en" ? " (English)" : " (ខ្មែរ)");
+        var inp = document.createElement("input"); inp.type = "text"; inp.maxLength = 80; inp.value = cur; inp.placeholder = def; inp.dataset.titleLang = L;
+        inp.addEventListener("input", function(){
+          if(!state.secTitles || typeof state.secTitles !== "object" || Array.isArray(state.secTitles)) state.secTitles = {};
+          var v = inp.value.trim(), o = state.secTitles[key] || (state.secTitles[key] = {});
+          if(!v || v === def) delete o[L]; else o[L] = v.slice(0, 80);
+          if(!o.km && !o.en) delete state.secTitles[key];
+          scheduleUpdate();
+        });
+        var rs = document.createElement("button"); rs.type = "button"; rs.className = "wes-btn"; rs.textContent = "↺ ពាក្យដើម"; rs.style.marginTop = "6px";
+        rs.addEventListener("click", function(){ inp.value = def; inp.dispatchEvent(new Event("input", { bubbles: true })); });
+        f.appendChild(lb); f.appendChild(inp); f.appendChild(rs); wrap.appendChild(f);
+      });
+    }
+    function moveSec(k, dir){
+      var i = pres.indexOf(k), n = pres[i + dir];
+      if(i < 0 || !n) return;
+      var ord = curOrder(); ord.splice(ord.indexOf(k), 1);
+      var j = ord.indexOf(n); ord.splice(dir < 0 ? j : j + 1, 0, k);
+      state.secOrder = ord;
+      pres = pres.slice(); pres.splice(i, 1); pres.splice(i + dir, 0, k);
+      WIB_ED.scrollSec = { key: k, lang: lang0 === "en" ? "en" : "km" };
+      queueFlash(); scheduleUpdate(); draw();
+    }
+    draw();
+    return wrap;
   }
 
   /* ---------- ប្រើ/មិនប្រើ ផ្នែកនីមួយៗ (ឬទាំងអស់) ---------- */
@@ -1106,20 +960,25 @@ function wibSetPreview_(html){
         }, [up, dn]);
       });
       var hint = document.createElement("p"); hint.className = "wes-hint";
-      hint.textContent = "ផ្នែកដែលគ្មានទិន្នន័យ (ឧ. គ្មានវិឌីអូ) មិនបង្ហាញទោះបើកក៏ដោយ · ចុចលើផ្នែកក្នុង Preview ដើម្បីកែក្បាលពាក្យ";
+      hint.textContent = "ផ្នែកដែលគ្មានទិន្នន័យ (ឧ. គ្មានវិឌីអូ) មិនបង្ហាញទោះបើកក៏ដោយ · ចុចលើផ្នែកក្នុង Preview ឬបើកឧបករណ៍ក្នុង «ព័ត៌មាន» ដើម្បីកែក្បាលពាក្យ";
       box.appendChild(hint);
+      if(state.pos && typeof state.pos === "object" && Object.keys(state.pos).length){
+        var rb = document.createElement("button"); rb.type = "button"; rb.className = "wes-btn"; rb.textContent = "↺ ត្រឡប់ទីតាំង/ទំហំអត្ថបទទាំងអស់ទៅលំនាំដើម";
+        rb.addEventListener("click", function(){ if(!window.confirm("ត្រឡប់ទីតាំង និងទំហំអត្ថបទទាំងអស់ទៅលំនាំដើម?")) return; state.pos = {}; if(typeof saveDraft === "function") saveDraft(); scheduleUpdate(); draw(); });
+        box.appendChild(rb);
+      }
     }
     draw();
     return box;
   }
 
-  /* ---------- ពង្រីក / រំកិល រូបគម្រប និងរូប Pre-wedding ---------- */
-  function openAdjSheet(kind, idx){
+  /* ---------- ពង្រីក / រំកិល រូបគម្រប និងរូប Pre-wedding (ក្នុងឧបករណ៍រូបភាព) ---------- */
+  function buildAdjBox(kind, idx){
     var isCover = kind === "cover";
-    WIB_ED.sel = null; WIB_ED.rec = null; WIB_ED.secSel = null;
-    $id("wesTitle").textContent = isCover ? "🖼 រូបគម្រប (Cover)" : "📷 រូបភាពទី " + (idx + 1);
-    $id("wesSec").innerHTML = ""; $id("wesSec").style.display = "none";
-    var box = $id("wesFields"); box.innerHTML = "";
+    var box = document.createElement("div"); box.className = "wes-sec";
+    var ttl = document.createElement("b"); ttl.style.cssText = "display:block;font-size:12.5px;margin-bottom:6px;";
+    ttl.textContent = isCover ? "🔍 ពង្រីក / រំកិល · រូបគម្រប (Cover)" : "🔍 ពង្រីក / រំកិល · រូបភាពទី " + (idx + 1);
+    box.appendChild(ttl);
     function cur(){
       if(isCover) return { z: Number(state.coverZoom) || 100, x: Number(state.coverFocusX), y: Number(state.coverFocusY) };
       var a = state.photoAdj && state.photoAdj[idx];
@@ -1157,34 +1016,63 @@ function wibSetPreview_(html){
     row.appendChild(rs);
     if(isCover){
       var off = document.createElement("button"); off.type = "button"; off.className = "wes-btn"; off.textContent = "✗ មិនប្រើរូបគម្រប";
-      off.addEventListener("click", function(){ state.coverOff = true; scheduleUpdate(); closeSheet(); });
+      off.addEventListener("click", function(){ state.coverOff = true; scheduleUpdate(); });
       row.appendChild(off);
     }
     box.appendChild(row);
     var hint = document.createElement("p"); hint.className = "wes-hint";
-    hint.textContent = isCover ? "បើកមកវិញ៖ ចុចប៊ូតុង ☑ នៅ dock ខាងឆ្វេង រួចធីក «រូបគម្រប»។ ក្នុងស៊ុមរូប ការរំកិលដំណើរការពេលពង្រីកលើស 100%។" : "ការរំកិលបានលុះត្រាតែរូបមានផ្នែកហួសស៊ុម ឬបានពង្រីក។";
+    hint.textContent = isCover ? "ចង់ដករូបគម្រប ចុច × លើរូបខាងក្រោម · បើកមកវិញ៖ Dock ☑ ធីក «រូបគម្រប»។" : "ការរំកិលបានលុះត្រាតែរូបមានផ្នែកហួសស៊ុម ឬបានពង្រីក។ ចង់ដករូប ចុច × លើរូបក្នុងបញ្ជីខាងក្រោម។";
     box.appendChild(hint);
-    showSheet();
+    return box;
   }
 
+  /* ---------- ចុចលើ Preview → បើកឧបករណ៍ត្រូវគ្នា (អក្សរ · រូបភាព · ពណ៌) ---------- */
+  var TOOL_OF_ROLE = {
+    namesBoth: "names", groomName: "names", brideName: "names", eyebrow: "eyebrow", heroTitle: "hero",
+    welcomeText: "welcome", thanksText: "thanks", eventDate: "date", venueName: "venue", venueAddr: "venue",
+    host: "parents", hostsPlain: "parents", tlTime: "program", tlName: "program", contactName: "contacts"
+  };
+  var TOOL_OF_SEC = { welcome: "welcome", countdown: "date", program: "program", dress: "dress", gallery: "photo", video: "video", venue: "venue", contacts: "contacts", gift: "khqr", thanks: "thanks" };
+  var SEC_OF_TOOL = {}; Object.keys(TOOL_OF_SEC).forEach(function(s){ SEC_OF_TOOL[TOOL_OF_SEC[s]] = s; });
 
-  function refreshPosBtns(){
-    var has = state.pos && Object.keys(state.pos).length > 0;
-    var one = WIB_ED.sel && WIB_ED.sel.pid && state.pos && state.pos[WIB_ED.sel.pid];
-    $id("wesPosOne").style.display = one ? "" : "none";
-    $id("wesPosAll").style.display = has ? "" : "none";
-    $id("wesPos").style.display = (one || has) ? "" : "none";
+  function extraFor(k, o){
+    o = o || {};
+    var parts = [];
+    if(k === "photo"){
+      var a = o.adj ? buildAdjBox(o.adj.kind, o.adj.idx) : (state.coverPhoto ? buildAdjBox("cover", 0) : null);
+      if(a) parts.push(a);
+    }
+    var sk = SEC_OF_TOOL[k];
+    if(sk){ var sb = buildSecBox(sk, o.lang); if(sb) parts.push(sb); }
+    if(!parts.length) return null;
+    var w = document.createElement("div");
+    parts.forEach(function(p){ w.appendChild(p); });
+    w._first = (k === "photo");
+    return w;
   }
-  $id("wesPosOne").addEventListener("click", function(){
-    if(WIB_ED.sel && WIB_ED.sel.pid && state.pos){ delete state.pos[WIB_ED.sel.pid]; saveDraft(); refreshPosBtns(); scheduleUpdate(); }
-  });
-  $id("wesPosAll").addEventListener("click", function(){
-    if(!window.confirm("ត្រឡប់ទីតាំង និងទំហំអត្ថបទទាំងអស់ទៅលំនាំដើម?")) return;
-    state.pos = {}; saveDraft(); refreshPosBtns(); scheduleUpdate();
-  });
-  $id("wesJump").addEventListener("click", function(){
-    if(WIB_ED.rec && WIB_ED.rec.jump) jumpTo(WIB_ED.rec.jump);
-  });
+  function showTool(k, o){
+    o = o || {};
+    var d = secDef(k); if(!d) return;
+    closeFly();
+    if(d.build){ openWin(k, d.ic + " " + d.t, [], null, d.build()); return; }
+    var nodes = d.nodes().filter(Boolean), ex = extraFor(k, o);
+    if(!nodes.length && !ex) return;
+    var focusEl = o.focusEl || null;
+    if(!focusEl && o.focusTitle && ex){ focusEl = ex.querySelector('input[type="text"]'); }
+    openWin(k, d.ic + " " + d.t, nodes, focusEl, ex);
+  }
+  /* ប្រអប់បញ្ចូលត្រូវគ្នាជាមួយអត្ថបទដែលបានចុច */
+  function focusFor(d){
+    var rec = fieldsFor(d), id = rec && rec.jump, el = null;
+    if(d.role === "tlTime" || d.role === "tlName" || d.role === "contactName"){
+      var box = $id(d.role === "contactName" ? "contactList" : "timelineList"), tx = norm(d.text);
+      if(box) Array.prototype.some.call(box.querySelectorAll("input,textarea"), function(i){ if(norm(i.value) === tx){ el = i; return true; } return false; });
+      return el;
+    }
+    if(!id) return null;
+    if(d.lang === "en" && id.slice(-2) !== "En" && $id(id + "En")) id += "En";
+    return $id(id);
+  }
 
   /* ---------- សារពី iframe ---------- */
   window.addEventListener("message", function(e){
@@ -1193,29 +1081,24 @@ function wibSetPreview_(html){
     var d = e.data;
     if(!d || d.wibEdit !== 1) return;
     if(d.type === "photo"){
-      openAdjSheet("photo", d.i);
+      WIB_ED.sel = null; WIB_ED.secSel = null;
+      showTool("photo", { adj: { kind: "photo", idx: d.i } });
     }else if(d.type === "cover"){
-      openAdjSheet("cover", 0);
+      WIB_ED.sel = null; WIB_ED.secSel = null;
+      showTool("photo", { adj: { kind: "cover", idx: 0 } });
     }else if(d.type === "sec"){
-      openSecSheet(d);
+      WIB_ED.sel = null; WIB_ED.secSel = { key: d.key, lang: d.lang };
+      var tk = TOOL_OF_SEC[d.key];
+      if(tk) showTool(tk, { lang: d.lang, focusTitle: !!d.hasTitle });
+      else { var sb = buildSecBox(d.key, d.lang); if(sb) openWin("secbox", "▤ " + secName(d.key, d.lang), [], null, sb); }
     }else if(d.type === "pick"){
+      WIB_ED.sel = { role: d.role, idx: d.idx, pid: null };
       WIB_ED.secSel = d.sec ? { key: d.sec, lang: d.lang } : null;
-      if(fieldsFor(d)) openSheet(d);
-      else if(d.role === "host" || d.role === "hostsPlain") jumpTo("host1F");
-    }else if(d.type === "focus"){
-      state.coverFocusX = d.x; state.coverFocusY = d.y;
-      if(typeof saveDraft === "function") saveDraft();
-      if(typeof buildCoverFocus === "function") buildCoverFocus();
-    }else if(d.type === "pos"){
-      if(!state.pos || typeof state.pos !== "object") state.pos = {};
-      if(!d.x && !d.y && d.s === 1) delete state.pos[d.pid];
-      else state.pos[d.pid] = { x: d.x, y: d.y, s: d.s };
-      if(typeof saveDraft === "function") saveDraft();
-      refreshPosBtns();
-    }else if(d.type === "seal"){
-      state.sealSize = d.size;
-      if(typeof saveDraft === "function") saveDraft();
-      if(typeof buildSealSelect === "function") buildSealSelect();
+      var tool = TOOL_OF_ROLE[d.role];
+      if(tool) showTool(tool, { lang: d.lang, focusEl: focusFor(d) });
+    }else if(d.type === "color"){
+      WIB_ED.sel = null; WIB_ED.secSel = null;
+      showTool("color");
     }
   });
 })();
