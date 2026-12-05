@@ -139,17 +139,11 @@ function wibEditRuntime(cfg){
     if(!m){
       /* រូប Pre-wedding (ក្នុង Gallery ឬគូស៊ុម) → ពង្រីក/រំកិល · រូបគម្រប → ពង្រីក/រំកិល/បិទ */
       var pf = e.target.closest(".ly-pair .ly-pf"), gi = e.target.closest(".gallery-item");
-      if(!pf && gi && gi.querySelector("img")){
-        /* រូបក្នុង Gallery → ឧបករណ៍កែផ្ទាល់លើរូប (ដូរ · ដក · អូសរំកិល · អូសជ្រុងពង្រីក) */
+      var pk = peFind(e.target);
+      if(pk){
+        /* រូប Gallery · រូបស៊ុមគូ · រូបគម្របក្នុងស៊ុម → ឧបករណ៍កែផ្ទាល់លើរូប (ដូរ · ដក · អូសរំកិល · អូសជ្រុងពង្រីក) */
         e.preventDefault(); e.stopPropagation();
-        peShow(gi, true);
-        return;
-      }
-      if(pf){
-        var ls0 = pf.closest(".lang-section");
-        var list0 = ls0 ? ls0.querySelectorAll(".ly-pair .ly-pf") : [];
-        e.preventDefault(); e.stopPropagation();
-        parent.postMessage({ wibEdit: 1, type: "photo", i: Array.prototype.indexOf.call(list0, pf) }, "*");
+        peShow(pk, true);
         return;
       }
       if(!secEl && e.target.closest(".hero.has-cover, .ly-pf")){
@@ -232,67 +226,103 @@ function wibEditRuntime(cfg){
   document.addEventListener("mousemove", function(e){ setNear(e.clientY < 70); }, true);
   document.documentElement.addEventListener("mouseleave", function(){ setNear(false); });
 
-  /* ---- ឧបករណ៍កែរូប Gallery ផ្ទាល់លើរូប៖ បង្ហាញពេលដាក់ mouse លើ ឬចុចលើរូប ----
-     • អូសលើរូប = រំកិល (លើ/ក្រោម/ឆ្វេង/ស្តាំ) ក្រោយពង្រីក · អូសជ្រុងទាំង ៤ = ពង្រីក/ពង្រួម
+  /* ---- ឧបករណ៍កែរូបផ្ទាល់លើរូប៖ បង្ហាញពេលដាក់ mouse លើ ឬចុចលើរូប ----
+     ប្រភេទរូប៖ gal = រូប Gallery · pair = រូបក្នុងស៊ុមគូ (កូនកម្លោះ/កូនក្រមុំ) · cover = រូបគម្របតែមួយក្នុងស៊ុម (l2)
+     • អូសលើរូប = រំកិល (ក្រោយពង្រីក) · អូសជ្រុងទាំង ៤ = ពង្រីក/ពង្រួម
      • ប៊ូតុង 🔄 ដូររូប · ↺ ដើម · 🗑 ដករូប (ចុចពីរដង) · ចុចលើរូប = ឱ្យឧបករណ៍នៅជាប់ */
-  var PE = { box: null, bar: null, zl: null, item: null, i: -1, pinned: false, adj: cfg.adj || {}, drag: null, cur: null, raf: 0, delT: null, delArm: false, delBtn: null };
+  var PE = { box: null, bar: null, zl: null, el: null, kind: "", i: -1, pinned: false, adj: cfg.adj || {}, cadj: cfg.cadj || {}, drag: null, cur: null, raf: 0, delT: null, delArm: false, delBtn: null };
   function cl(v, a, b){ return Math.max(a, Math.min(b, v)); }
-  function peIndex(gi){ var ls = gi.closest(".lang-section"); return ls ? Array.prototype.indexOf.call(ls.querySelectorAll(".gallery-item"), gi) : -1; }
-  function peCur(i){
-    var a = PE.adj[i], z = a ? Number(a.z) : NaN, x = a ? Number(a.x) : NaN, y = a ? Number(a.y) : NaN;
-    return { z: isFinite(z) ? z : 100, x: isFinite(x) ? x : 50, y: isFinite(y) ? y : 50 };
+  function idxIn(list, el){ return Array.prototype.indexOf.call(list, el); }
+  function peFind(t){
+    if(!t || !t.closest) return null;
+    var pf = t.closest(".ly-pf");
+    if(pf){
+      var ls = pf.closest(".lang-section"); if(!ls) return null;
+      if(pf.closest(".ly-pair")) return { kind: "pair", i: idxIn(ls.querySelectorAll(".ly-pair .ly-pf"), pf), el: pf };
+      if(pf.closest(".hero")) return { kind: "cover", i: 0, el: pf };
+      return null;
+    }
+    var gi = t.closest(".gallery-item");
+    if(gi && gi.querySelector("img")){
+      var gl = gi.closest(".lang-section"); if(!gl) return null;
+      return { kind: "gal", i: idxIn(gl.querySelectorAll(".gallery-item"), gi), el: gi.querySelector(".frame") || gi };
+    }
+    return null;
   }
-  function peApply(i, p, live){
-    var secs = document.querySelectorAll(".lang-section");
+  function peDef(kind){ return kind === "cover" ? { z: 100, x: 50, y: 35 } : { z: 100, x: 50, y: 50 }; }
+  function peCur(kind, i){
+    var d = peDef(kind), a = kind === "cover" ? PE.cadj : PE.adj[i];
+    if(!a) return d;
+    var z = Number(a.z), x = Number(a.x), y = Number(a.y);
+    return { z: isFinite(z) && z >= 100 ? z : 100, x: isFinite(x) ? x : d.x, y: isFinite(y) ? y : d.y };
+  }
+  function peIsDef(kind, p){ return kind === "cover" ? p.z <= 100 : (p.z <= 100 && p.x === 50 && p.y === 50); }
+  function peApply(kind, i, p, live){
+    var secs = document.querySelectorAll(".lang-section"), def = peIsDef(kind, p);
     for(var a = 0; a < secs.length; a++){
-      var gi = secs[a].querySelectorAll(".gallery-item")[i]; if(!gi) continue;
-      var img = gi.querySelector("img"), fr = gi.querySelector(".frame");
-      if(!img) continue;
-      if(p.z <= 100 && p.x === 50 && p.y === 50){
-        img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
-        img.style.removeProperty("transform"); img.style.removeProperty("transform-origin");
-        if(fr) fr.classList.remove("pz");
+      if(kind === "gal"){
+        var gi = secs[a].querySelectorAll(".gallery-item")[i]; if(!gi) continue;
+        var img = gi.querySelector("img"), fr = gi.querySelector(".frame"); if(!img) continue;
+        if(def){
+          img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
+          img.style.removeProperty("transform"); img.style.removeProperty("transform-origin");
+          if(fr) fr.classList.remove("pz");
+        }else{
+          img.style.objectFit = "cover"; img.style.objectPosition = p.x + "% " + p.y + "%";
+          img.style.transform = "scale(" + (p.z / 100).toFixed(2) + ")"; img.style.transformOrigin = p.x + "% " + p.y + "%";
+          if(fr) fr.classList.add("pz");
+        }
+        img.style.transition = live ? "none" : "";
       }else{
-        img.style.objectFit = "cover"; img.style.objectPosition = p.x + "% " + p.y + "%";
-        img.style.transform = "scale(" + (p.z / 100).toFixed(2) + ")"; img.style.transformOrigin = p.x + "% " + p.y + "%";
-        if(fr) fr.classList.add("pz");
+        var pf = kind === "pair" ? secs[a].querySelectorAll(".ly-pair .ly-pf")[i] : secs[a].querySelector(".hero .ly-pf");
+        var ph = pf ? pf.querySelector(".ly-pf-ph") : null; if(!ph) continue;
+        if(def){ ph.removeAttribute("data-z"); ph.style.removeProperty("--cz"); ph.style.removeProperty("--pfx"); ph.style.removeProperty("--pfy"); }
+        else{ ph.setAttribute("data-z", "1"); ph.style.setProperty("--cz", (p.z / 100).toFixed(2)); ph.style.setProperty("--pfx", p.x + "%"); ph.style.setProperty("--pfy", p.y + "%"); }
       }
-      img.style.transition = live ? "none" : "";
     }
   }
-  function peCommit(i, p){
-    if(p.z <= 100 && p.x === 50 && p.y === 50) delete PE.adj[i]; else PE.adj[i] = { z: p.z, x: p.x, y: p.y };
+  function peCommit(kind, i, p){
+    if(kind === "cover"){
+      PE.cadj = { z: p.z, x: p.x, y: p.y };
+      parent.postMessage({ wibEdit: 1, type: "coverAdj", z: p.z, x: p.x, y: p.y }, "*");
+      return;
+    }
+    if(peIsDef(kind, p)) delete PE.adj[i]; else PE.adj[i] = { z: p.z, x: p.x, y: p.y };
     parent.postMessage({ wibEdit: 1, type: "photoAdj", i: i, z: p.z, x: p.x, y: p.y }, "*");
   }
-  function peLabel(p){ if(PE.zl) PE.zl.textContent = "🔍 " + Math.round((p || peCur(PE.i)).z) + "%"; }
-  function peDisarm(){ clearTimeout(PE.delT); PE.delArm = false; if(PE.delBtn) PE.delBtn.textContent = "🗑 ដក"; }
+  function peLabel(p){ if(PE.zl) PE.zl.textContent = "🔍 " + Math.round((p || peCur(PE.kind, PE.i)).z) + "%"; }
+  function peDisarm(){
+    clearTimeout(PE.delT); PE.delArm = false;
+    if(PE.delBtn){ PE.delBtn.classList.remove("arm"); var t = PE.delBtn.querySelector(".t"); if(t) t.textContent = " ដក"; }
+  }
   function peRect(){
-    if(!PE.item || !PE.item.isConnected){ peHide(); return; }
-    var fr = PE.item.querySelector(".frame") || PE.item, r = fr.getBoundingClientRect(), b = PE.box.style;
+    if(!PE.el || !PE.el.isConnected){ peHide(); return; }
+    var r = PE.el.getBoundingClientRect(), b = PE.box.style;
+    PE.box.classList.toggle("compact", r.width < 280);
     b.left = (r.left - 4) + "px"; b.top = (r.top - 4) + "px"; b.width = (r.width + 8) + "px"; b.height = (r.height + 8) + "px";
     PE.raf = requestAnimationFrame(peRect);
   }
   function peHide(){
     cancelAnimationFrame(PE.raf); peDisarm();
     if(PE.box){ PE.box.classList.remove("show"); PE.box.classList.remove("pin"); PE.box.classList.remove("drag"); }
-    PE.item = null; PE.i = -1; PE.pinned = false; PE.drag = null;
+    PE.el = null; PE.kind = ""; PE.i = -1; PE.pinned = false; PE.drag = null;
   }
   function peBuild(){
     if(PE.box) return;
     var b = document.createElement("div"); b.className = "wib-pe wib-ed-ui";
     b.innerHTML = '<div class="wib-pe-body" title="អូសដើម្បីរំកិលរូប (ពង្រីកមុនសិន)"></div>'
       + '<div class="wib-pe-bar"><span class="wib-pe-z"></span>'
-      + '<button type="button" data-a="pick" title="ដូររូបថ្មី">🔄 ដូររូប</button>'
-      + '<button type="button" data-a="reset" title="ត្រឡប់ការពង្រីក/ទីតាំងទៅដើម">↺ ដើម</button>'
-      + '<button type="button" data-a="del" title="ដករូបនេះចេញ">🗑 ដក</button></div>'
+      + '<button type="button" data-a="pick" title="ដូររូបថ្មី">🔄<span class="t"> ដូររូប</span></button>'
+      + '<button type="button" data-a="reset" title="ត្រឡប់ការពង្រីក/ទីតាំងទៅដើម">↺<span class="t"> ដើម</span></button>'
+      + '<button type="button" data-a="del" title="ដករូបនេះចេញ (ចុចពីរដង)">🗑<span class="t"> ដក</span></button></div>'
       + '<i class="wib-pe-h" data-c="nw"></i><i class="wib-pe-h" data-c="ne"></i><i class="wib-pe-h" data-c="sw"></i><i class="wib-pe-h" data-c="se"></i>';
     document.body.appendChild(b);
     PE.box = b; PE.bar = b.querySelector(".wib-pe-bar"); PE.zl = b.querySelector(".wib-pe-z"); PE.delBtn = b.querySelector('[data-a="del"]');
     b.addEventListener("pointerdown", function(e){
       if(e.button !== undefined && e.button !== 0) return;
-      if(e.target.closest(".wib-pe-bar") || !PE.item) return;
+      if(e.target.closest(".wib-pe-bar") || !PE.el) return;
       e.preventDefault(); e.stopPropagation();
-      var fr = PE.item.querySelector(".frame") || PE.item, r = fr.getBoundingClientRect(), c = peCur(PE.i);
+      var r = PE.el.getBoundingClientRect(), c = peCur(PE.kind, PE.i);
       var isZoom = !!e.target.closest(".wib-pe-h");
       PE.drag = { mode: isZoom ? "zoom" : "pan", id: e.pointerId, sx: e.clientX, sy: e.clientY, r: r, z0: c.z, x0: c.x, y0: c.y, moved: false, el: e.target,
         d0: Math.max(12, Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2))) };
@@ -315,34 +345,32 @@ function wibEditRuntime(cfg){
           p.y = cl(Math.round(d.y0 - dy / d.r.height * 100 / (zr - 1)), 0, 100);
         }
       }
-      PE.cur = p; peApply(PE.i, p, true); peLabel(p);
+      PE.cur = p; peApply(PE.kind, PE.i, p, true); peLabel(p);
     });
     function end(e){
       var d = PE.drag; if(!d || (e && e.pointerId !== d.id)) return;
       PE.drag = null; b.classList.remove("drag");
       try{ d.el.releasePointerCapture(d.id); }catch(err){}
-      if(d.moved && PE.cur){ peApply(PE.i, PE.cur, false); peCommit(PE.i, PE.cur); PE.cur = null; }
-      else if(!d.moved){ PE.pinned = true; b.classList.add("pin"); }
+      if(d.moved && PE.cur){ peApply(PE.kind, PE.i, PE.cur, false); peCommit(PE.kind, PE.i, PE.cur); PE.cur = null; }
+      PE.pinned = true; b.classList.add("pin");   /* ក្រោយអូស ឬចុច៖ ឧបករណ៍នៅជាប់ (ទោះ mouse ចេញក្រៅ Preview) រហូតចុចកន្លែងផ្សេង ឬ Esc */
     }
     b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end);
     PE.bar.addEventListener("click", function(e){
       var btn = e.target.closest("button"); if(!btn || PE.i < 0) return;
       e.preventDefault(); e.stopPropagation();
-      var a = btn.getAttribute("data-a");
-      if(a === "pick"){ peDisarm(); parent.postMessage({ wibEdit: 1, type: "photoPick", i: PE.i }, "*"); }
-      else if(a === "reset"){ peDisarm(); var p0 = { z: 100, x: 50, y: 50 }; peApply(PE.i, p0, false); peCommit(PE.i, p0); peLabel(p0); }
+      var a = btn.getAttribute("data-a"), cover = PE.kind === "cover";
+      if(a === "pick"){ peDisarm(); parent.postMessage(cover ? { wibEdit: 1, type: "coverPick" } : { wibEdit: 1, type: "photoPick", i: PE.i }, "*"); }
+      else if(a === "reset"){ peDisarm(); var p0 = peDef(PE.kind); peApply(PE.kind, PE.i, p0, false); peCommit(PE.kind, PE.i, p0); peLabel(p0); }
       else if(a === "del"){
-        if(!PE.delArm){ PE.delArm = true; btn.textContent = "🗑 ប្រាកដទេ?"; PE.delT = setTimeout(peDisarm, 2600); }
-        else{ var di = PE.i; peHide(); parent.postMessage({ wibEdit: 1, type: "photoDel", i: di }, "*"); }
+        if(!PE.delArm){ PE.delArm = true; btn.classList.add("arm"); btn.querySelector(".t").textContent = " ប្រាកដទេ?"; PE.delT = setTimeout(peDisarm, 2600); }
+        else{ var di = PE.i; peHide(); parent.postMessage(cover ? { wibEdit: 1, type: "coverDel" } : { wibEdit: 1, type: "photoDel", i: di }, "*"); }
       }
     });
   }
-  function peShow(gi, pin){
-    if(!on || ied) return;
-    var img = gi.querySelector("img"), i = peIndex(gi);
-    if(!img || i < 0) return;
+  function peShow(f, pin){
+    if(!on || ied || !f || f.i < 0) return;
     peBuild();
-    if(PE.item !== gi){ peDisarm(); PE.item = gi; PE.i = i; }
+    if(PE.el !== f.el){ peDisarm(); PE.el = f.el; PE.kind = f.kind; PE.i = f.i; }
     if(pin) PE.pinned = true;
     PE.box.classList.add("show"); PE.box.classList.toggle("pin", PE.pinned);
     peLabel();
@@ -351,22 +379,23 @@ function wibEditRuntime(cfg){
   document.addEventListener("mouseover", function(e){
     if(!on || PE.drag || !e.target || !e.target.closest) return;
     if(e.target.closest(".wib-pe")) return;
-    var gi = e.target.closest(".gallery-item");
-    if(gi && !e.target.closest(".ly-pair .ly-pf") && gi.querySelector("img")){ if(PE.item && PE.item !== gi && PE.pinned) return; peShow(gi, false); }
-    else if(PE.item && !PE.pinned) peHide();
+    var f = peFind(e.target);
+    if(f){ if(PE.el && PE.el !== f.el && PE.pinned) return; peShow(f, false); }
+    else if(PE.el && !PE.pinned) peHide();
   }, true);
   document.addEventListener("pointerdown", function(e){
-    if(!PE.item || !e.target || !e.target.closest || e.target.closest(".wib-pe")) return;
-    if(e.target.closest(".gallery-item") === PE.item) return;
+    if(!PE.el || !e.target || !e.target.closest || e.target.closest(".wib-pe")) return;
+    var f = peFind(e.target);
+    if(f && f.el === PE.el) return;
     peHide();
   }, true);
-  document.documentElement.addEventListener("mouseleave", function(){ if(PE.item && !PE.pinned && !PE.drag) peHide(); });
-  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && PE.item) peHide(); });
+  document.documentElement.addEventListener("mouseleave", function(){ if(PE.el && !PE.pinned && !PE.drag) peHide(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && PE.el) peHide(); });
 
   /* ---- អូសរូបពីម៉ាស៊ីនមកទម្លាក់លើរូបគម្រប / រូប Pre-wedding ---- */
   function hasFiles(ev){ return !!(ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], "Files") > -1); }
   function dropTarget(t){
-    if(t.closest(".wib-pe") && PE.item && PE.i >= 0) return { kind: "photo", i: PE.i, el: PE.item.querySelector(".frame") || PE.item };
+    if(t.closest(".wib-pe") && PE.el && PE.i >= 0) return { kind: PE.kind === "cover" ? "cover" : "photo", i: PE.i, el: PE.el };
     var pf = t.closest(".ly-pair .ly-pf"), gi = t.closest(".gallery-item");
     if(pf || (gi && gi.querySelector("img"))){
       var ls0 = (pf || gi).closest(".lang-section");
@@ -438,6 +467,9 @@ var WIB_ED_CSS = ""
   + ".wib-pe-h[data-c=ne]{right:-8px;top:-8px;cursor:nesw-resize;}.wib-pe-h[data-c=sw]{left:-8px;bottom:-8px;cursor:nesw-resize;}"
   + ".wib-pe-bar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;max-width:calc(100% - 28px);pointer-events:auto;}"
   + ".wib-pe-bar button,.wib-pe-z{font:600 12px/1 sans-serif;padding:6px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.85);background:rgba(30,24,12,.78);color:#fff;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.4);}"
+  + ".wib-pe.compact:not(.drag) .wib-pe-z{display:none;}"
+  + ".wib-pe.compact .wib-pe-bar button:not(.arm) .t{display:none;}.wib-pe.compact .wib-pe-bar button{padding:6px 8px;}"
+  + ".wib-pe-bar button.arm{background:#b3262e;}"
   + ".wib-pe-bar button{cursor:pointer;}.wib-pe-bar button:hover{background:#C9A24B;}.wib-pe-z{background:rgba(255,255,255,.88);color:#3a2e12;border-color:transparent;}"
   + ".wib-ed-focus,.wib-ed-seal-h,.wib-ed-hd{display:none;}"
   + "html.wib-ed-on .wib-ed-hd{display:flex;align-items:center;justify-content:center;position:fixed;width:26px;height:26px;border-radius:50%;background:#C9A24B;color:#fff;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.55);font:700 13px/1 sans-serif;z-index:2147483000;touch-action:none;user-select:none;-webkit-user-select:none;}"
@@ -453,7 +485,7 @@ var WIB_ED_CSS = ""
 /* ហៅពី renderInvitation() — មានតែក្នុង Preview */
 function wibEditHtml_(s){
   if(!s || !s.__preview) return "";
-  var cfg = JSON.stringify({ on: !!WIB_ED.on, sel: s.__editSel || null, secSel: s.__editSec || null, roles: WIB_ROLES_, adj: (s.photoAdj && typeof s.photoAdj === "object" && !Array.isArray(s.photoAdj)) ? s.photoAdj : {} }).replace(/</g, "\\u003c");
+  var cfg = JSON.stringify({ on: !!WIB_ED.on, sel: s.__editSel || null, secSel: s.__editSec || null, roles: WIB_ROLES_, adj: (s.photoAdj && typeof s.photoAdj === "object" && !Array.isArray(s.photoAdj)) ? s.photoAdj : {}, cadj: { z: Number(s.coverZoom) || 100, x: Number(s.coverFocusX), y: Number(s.coverFocusY) } }).replace(/</g, "\\u003c");
   return "<style>" + WIB_ED_CSS + "</style><script>(" + wibEditRuntime.toString() + ")(" + cfg + ");<\/script>";
 }
 
@@ -1424,6 +1456,20 @@ function wibFlashPreview_(d, key){
       if(az === 100 && ax === 50 && ay === 50) delete state.photoAdj[ai]; else state.photoAdj[ai] = { z: az, x: Math.min(100, Math.max(0, ax)), y: Math.min(100, Math.max(0, ay)) };
       if(typeof saveDraft === "function") saveDraft();   // Preview កែរួចហើយផ្ទាល់ — មិនចាំបាច់គូរឡើងវិញ
       showToast("✓ បានកែទំហំ/ទីតាំងរូប");
+    }else if(d.type === "coverAdj"){
+      var cz = Math.min(300, Math.max(100, Math.round(Number(d.z)) || 100)), cx = Math.round(Number(d.x)), cy = Math.round(Number(d.y));
+      if(!isFinite(cx)) cx = 50; if(!isFinite(cy)) cy = 35;
+      state.coverZoom = cz; state.coverFocusX = Math.min(100, Math.max(0, cx)); state.coverFocusY = Math.min(100, Math.max(0, cy));
+      if(typeof buildCoverFocus === "function") try{ buildCoverFocus(); }catch(err){}
+      if(typeof saveDraft === "function") saveDraft();
+      showToast("✓ បានកែទំហំ/ទីតាំងរូបគម្រប");
+    }else if(d.type === "coverPick"){
+      pickImage("cover", 0);
+    }else if(d.type === "coverDel"){
+      state.coverPhoto = null; state.coverPhotoName = "";
+      if(typeof buildCoverPhoto === "function") try{ buildCoverPhoto(); }catch(err){}
+      update();
+      showToast("✓ បានដករូបគម្រប");
     }else if(d.type === "photoPick"){
       pickImage("photo", d.i | 0);
     }else if(d.type === "photoDel"){
