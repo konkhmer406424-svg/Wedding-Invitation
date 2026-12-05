@@ -220,6 +220,12 @@ function wibEditRuntime(cfg){
     el.addEventListener("blur", function(){ if(ied === el) stopInline(false); });
   }
 
+  /* ---- mouse ជិតគែមលើ → ទំព័រមេបង្ហាញប៊ូតុង «✕ តូចវិញ» (ពេលពង្រីកពេញអេក្រង់) ---- */
+  var nearTop = false;
+  function setNear(v){ if(v !== nearTop){ nearTop = v; parent.postMessage({ wibEdit: 1, type: "nearTop", near: v }, "*"); } }
+  document.addEventListener("mousemove", function(e){ setNear(e.clientY < 70); }, true);
+  document.documentElement.addEventListener("mouseleave", function(){ setNear(false); });
+
   /* ---- អូសរូបពីម៉ាស៊ីនមកទម្លាក់លើរូបគម្រប / រូប Pre-wedding ---- */
   function hasFiles(ev){ return !!(ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], "Files") > -1); }
   function dropTarget(t){
@@ -476,7 +482,7 @@ function wibFlashPreview_(d, key){
   document.addEventListener("wib:expand", function(ev){
     if(ev.detail && ev.detail.on){
       var seen = false; try{ seen = sessionStorage.getItem("wib-fs-hint") === "1"; sessionStorage.setItem("wib-fs-hint", "1"); }catch(err){}
-      if(!seen) setTimeout(function(){ showToast("✎ ចុចអក្សរដើម្បីកែផ្ទាល់ · ចុច ឬអូសរូបមកដាក់ដើម្បីដូររូប · ឧបករណ៍ផ្សេងៗនៅ Dock ខាងឆ្វេង · ចុច «✕ តូចវិញ» ដើម្បីចេញ"); }, 400);
+      if(!seen) setTimeout(function(){ showToast("✎ ចុចអក្សរដើម្បីកែផ្ទាល់ · ចុច ឬអូសរូបមកដាក់ដើម្បីដូររូប · ឧបករណ៍ផ្សេងៗនៅ Dock ខាងឆ្វេង · ចេញ៖ ដាក់ mouse ទៅគែមលើ → ចុច «✕ តូចវិញ» (ឬ Esc)"); }, 400);
     }else{
       postFrame({ wibEditCmd: "inlineStop" });
     }
@@ -543,7 +549,6 @@ function wibFlashPreview_(d, key){
     { k: "map",   ic: "🗺", t: "ផែនទី",             nodes: function(){ return fsByIcon(["🗺"]); } },
     { k: "khqr",  ic: "💝", t: "KHQR ចំណងដៃ",       nodes: function(){ return fsByIcon(["💝"]); } },
     { k: "guest", ic: "🎁", t: "ធៀបសម្រាប់ភ្ញៀវ",     nodes: function(){ return fsByIcon(["🎁"]); } },
-    { k: "aiset",  ic: "🤖", t: "ជំនួយ AI (បង្ហាញ/លាក់/ជាប់)", nodes: function(){ return fsByIcon(["🤖"]); } },
     { k: "backup", ic: "💾", t: "Backup",           nodes: function(){ return fsByIcon(["💾"]); } }
   ];
   function secDef(k){ return SECTIONS.filter(function(d){ return d.k === k; })[0]; }
@@ -619,7 +624,6 @@ function wibFlashPreview_(d, key){
     map: "បិទភ្ជាប់ Link Google Maps (ស្រេចចិត្ត)។",
     khqr: "Upload រូប KHQR (crop ឲ្យនៅតែ QR) ខាងកូនកម្លោះ និង/ឬ កូនក្រមុំ។",
     guest: "វាយឈ្មោះភ្ញៀវ (មួយបន្ទាត់ម្នាក់) រួចចុចប៊ូតុងបង្កើតលីងភ្ញៀវ ឬ Link សាកល្បង។",
-    aiset: "ធីក/ដកធីក ដើម្បីបង្ហាញ ឬលាក់ប៊ូតុង AI · «ជាប់លើអេក្រង់» = ចាក់សោទីតាំង។",
     backup: "ចុច Export ដើម្បីរក្សាទុកគម្រោង ឬ Import ដើម្បីស្តារ។"
   };
 
@@ -628,7 +632,7 @@ function wibFlashPreview_(d, key){
     { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["tpl", "color", "font", "anim", "tfx", "cover", "frame", "bg"] },
     { g: "info",   ic: "✍️", t: "ព័ត៌មាន",  keys: ["lang", "names", "hero", "eyebrow", "date", "welcome", "parents", "thanks", "program", "venue", "contacts", "dress", "secs"] },
     { g: "media",  ic: "📷", t: "មេឌៀ",     keys: ["photo", "music", "video"] },
-    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["map", "khqr", "aiset", "backup"] }
+    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["map", "khqr", "backup"] }
   ];
   var PUBLISH_KEY = "guest";
   function groupOf(k){ return GROUPS.filter(function(g){ return g.keys.indexOf(k) > -1; })[0]; }
@@ -819,7 +823,12 @@ function wibFlashPreview_(d, key){
   ["pointerup", "pointerleave", "pointercancel"].forEach(function(ev){ dkTog.addEventListener(ev, function(){ if(pressT){ clearTimeout(pressT); pressT = null; } }); });
   dkTog.addEventListener("click", function(e){ if(dkTog._long){ dkTog._long = false; e.stopImmediatePropagation(); } }, true);
   document.documentElement.classList.toggle("wib-classic", classic);
-  dock.appendChild(dkList); dock.appendChild(dkTog);
+  /* 🤖 ជំនួយ AI៖ ចុចម្តង = បង្ហាញ · ចុចម្តងទៀត = លាក់ (ចាក់សោ/លាក់/បិទ នៅលើក្បាលប្រអប់ AI) — នៅខាងក្រៅបញ្ជី ដូច្នេះមានទាំងក្នុង Builder ពេញ */
+  var aiBtn = document.createElement("button"); aiBtn.type = "button"; aiBtn.className = "wib-dk"; aiBtn.textContent = "🤖";
+  aiBtn.title = "ជំនួយ AI — ចុចបង្ហាញ · ចុចម្តងទៀតដើម្បីលាក់";
+  aiBtn.addEventListener("click", function(){ if(window.WIB_AI) window.WIB_AI.set({ show: !window.WIB_AI.get().show }); });
+  document.addEventListener("wib:ai-prefs", function(ev){ aiBtn.classList.toggle("on", !!(ev.detail && ev.detail.show)); });
+  dock.appendChild(dkList); dock.appendChild(aiBtn); dock.appendChild(dkTog);
   (prevCol || document.body).appendChild(dock);
 
   $id("wwBack").addEventListener("click", function(){
@@ -1192,13 +1201,19 @@ function wibFlashPreview_(d, key){
     inp.click();
   }
 
+  var nearT = null;
   /* ---------- សារពី iframe ---------- */
   window.addEventListener("message", function(e){
     var f = $id("frame");
     if(!f || e.source !== f.contentWindow) return;
     var d = e.data;
     if(!d || d.wibEdit !== 1) return;
-    if(d.type === "dropimg"){
+    if(d.type === "nearTop"){
+      if(!prevCol) return;
+      clearTimeout(nearT);
+      if(d.near) prevCol.classList.add("exit-show");
+      else nearT = setTimeout(function(){ prevCol.classList.remove("exit-show"); }, 1000);
+    }else if(d.type === "dropimg"){
       applyImage(d.kind, d.i, d.file);
     }else if(d.type === "inlineText"){
       var fld = WIB_ED.rec && WIB_ED.rec.fields && WIB_ED.rec.fields[0];

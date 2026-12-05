@@ -70,6 +70,7 @@ function init(){
     var s = document.getElementById("aiShow"), p = document.getElementById("aiPin");
     if(s) s.checked = !!prefs.show; if(p) p.checked = !!prefs.pin;
     if(prefs.show){ bp = fit(btn, bp, BTN, BTN); place(btn, bp); }
+    try{ document.dispatchEvent(new CustomEvent("wib:ai-prefs", { detail: { show: !!prefs.show, pin: !!prefs.pin } })); }catch(e){}
   }
   function setPrefs(o){
     if(o.show != null) prefs.show = !!o.show;
@@ -82,7 +83,7 @@ function init(){
     if(panel.classList.contains("open")){ closePanel(); openPanel(); }
   }
   pinB.addEventListener("click", function(){ setPrefs({ pin: !prefs.pin }); });
-  hideB.addEventListener("click", function(){ setPrefs({ show: false }); toast("ជំនួយ AI ត្រូវបានលាក់ · បើកមកវិញ៖ ធីក «បង្ហាញប៊ូតុង AI» ក្នុង 🤖 ជំនួយ AI (ផ្ទាំង Backup / ⚙️ ផ្សេងៗ)។"); });
+  hideB.addEventListener("click", function(){ setPrefs({ show: false }); toast("ជំនួយ AI ត្រូវបានលាក់ · បើកមកវិញ៖ ចុចប៊ូតុង 🤖 នៅ Dock ខាងឆ្វេង។"); });
   document.addEventListener("change", function(e){
     var id = e.target && e.target.id;
     if(id === "aiShow") setPrefs({ show: e.target.checked });

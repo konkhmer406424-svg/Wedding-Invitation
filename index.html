@@ -28,7 +28,9 @@
 .preview-col.expanded .toolbar{display:none}
 .preview-col.expanded .frame-wrap{padding:0}
 .preview-col.expanded iframe{max-width:none;border:0;border-radius:0}
-.preview-col.expanded .expand-exit{display:flex;position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;z-index:2147483000;height:42px;padding:0 16px;border-radius:999px;border:2px solid #fff;background:rgba(20,20,20,.78);color:#fff;font:inherit;font-size:14px;font-weight:700;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.45)}
+.preview-col.expanded .expand-exit{display:flex;position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;right:auto;transform:translate(-50%,-160%);opacity:0;pointer-events:none;transition:transform .2s ease,opacity .2s ease;z-index:2147483000;height:42px;padding:0 16px;border-radius:999px;border:2px solid #fff;background:rgba(20,20,20,.78);color:#fff;font:inherit;font-size:14px;font-weight:700;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.45)}
+.preview-col.expanded.exit-show .expand-exit,.preview-col.expanded .expand-exit:hover,.preview-col.expanded .expand-exit:focus-visible{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+@media (hover:none),(pointer:coarse){.preview-col.expanded .expand-exit{transform:translate(-50%,0);opacity:.9;pointer-events:auto;height:36px;padding:0 12px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -71,14 +73,6 @@
         <input type="file" id="backupImportFile" accept="application/json,.json" style="display:none;">
       </div>
       <p class="guest-empty-hint" id="backupStatus"></p>
-    </fieldset>
-
-    <fieldset id="aiFieldset">
-      <legend><span class="lg-icon">🤖</span>ជំនួយ AI (ប៊ូតុង «AI» អណ្តែត)</legend>
-      <label class="chk-row"><input type="checkbox" id="aiShow" checked><span>បង្ហាញប៊ូតុង AI លើអេក្រង់ (ដកធីក = លាក់)</span></label>
-      <label class="chk-row"><input type="checkbox" id="aiPin"><span>📌 ជាប់លើអេក្រង់ — ចាក់សោទីតាំង មិនឲ្យអូសដោយចៃដន្យ</span></label>
-      <button class="add-btn" id="aiReset" type="button" style="width:auto;margin-top:6px;font-size:12.5px;padding:8px 12px;">↺ ដាក់ប៊ូតុងត្រឡប់ទីតាំងដើម (ជ្រុងស្តាំក្រោម)</button>
-      <p class="photo-hint" style="margin:8px 0 0;">ក្នុងប្រអប់ជជែក AI ក៏មាន 📍 (ចាក់សោ) និង 🙈 (លាក់) ដែរ។ ការកំណត់ត្រូវបានចងចាំក្នុង browser នេះ។</p>
     </fieldset>
 
     <fieldset>
@@ -476,11 +470,11 @@
 <script src="wib-khmercal.js?v=1"></script>
 <script src="wib-wishes.js?v=3"></script>
 <script src="wib-render.js?v=45"></script>
-<script src="wib-edit.js?v=14"></script>
+<script src="wib-edit.js?v=15"></script>
 <script src="wib-pickers.js?v=18"></script>
 <script src="wib-ui.js?v=32"></script>
 <script src="wib-translate.js?v=4"></script>
-<script src="wib-ai.js?v=2" defer></script>
+<script src="wib-ai.js?v=3" defer></script>
 <script>
 /* ពង្រីក «មើលលទ្ធផល» ពេញអេក្រង់ — ប្រើ Fullscreen API បើមាន បើមិនមានប្រើ CSS ជំនួស (Esc ឬ ✕ ដើម្បីចេញ) */
 (function(){
