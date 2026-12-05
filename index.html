@@ -28,7 +28,7 @@
 .preview-col.expanded .toolbar{display:none}
 .preview-col.expanded .frame-wrap{padding:0}
 .preview-col.expanded iframe{max-width:none;border:0;border-radius:0}
-.preview-col.expanded .expand-exit{display:flex;position:fixed;top:12px;right:14px;z-index:151;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;align-items:center;justify-content:center;cursor:pointer}
+.preview-col.expanded .expand-exit{display:flex;position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;z-index:2147483000;height:42px;padding:0 16px;border-radius:999px;border:2px solid #fff;background:rgba(20,20,20,.78);color:#fff;font:inherit;font-size:14px;font-weight:700;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.45)}
 </style>
 </head>
 <body>
@@ -71,6 +71,14 @@
         <input type="file" id="backupImportFile" accept="application/json,.json" style="display:none;">
       </div>
       <p class="guest-empty-hint" id="backupStatus"></p>
+    </fieldset>
+
+    <fieldset id="aiFieldset">
+      <legend><span class="lg-icon">🤖</span>ជំនួយ AI (ប៊ូតុង «AI» អណ្តែត)</legend>
+      <label class="chk-row"><input type="checkbox" id="aiShow" checked><span>បង្ហាញប៊ូតុង AI លើអេក្រង់ (ដកធីក = លាក់)</span></label>
+      <label class="chk-row"><input type="checkbox" id="aiPin"><span>📌 ជាប់លើអេក្រង់ — ចាក់សោទីតាំង មិនឲ្យអូសដោយចៃដន្យ</span></label>
+      <button class="add-btn" id="aiReset" type="button" style="width:auto;margin-top:6px;font-size:12.5px;padding:8px 12px;">↺ ដាក់ប៊ូតុងត្រឡប់ទីតាំងដើម (ជ្រុងស្តាំក្រោម)</button>
+      <p class="photo-hint" style="margin:8px 0 0;">ក្នុងប្រអប់ជជែក AI ក៏មាន 📍 (ចាក់សោ) និង 🙈 (លាក់) ដែរ។ ការកំណត់ត្រូវបានចងចាំក្នុង browser នេះ។</p>
     </fieldset>
 
     <fieldset>
@@ -414,7 +422,7 @@
       <button type="button" class="btn-expand" id="expandBtn" title="ពង្រីកពេញអេក្រង់ (ចុច Esc ដើម្បីចេញ)">⛶ ពង្រីកពេញអេក្រង់</button>
     </div>
     <div class="frame-wrap"><iframe id="frame"></iframe></div>
-    <button type="button" class="expand-exit" id="expandExit" aria-label="បិទការពង្រីក" title="បិទ (Esc)">✕</button>
+    <button type="button" class="expand-exit" id="expandExit" aria-label="បិទការពង្រីក" title="តូចវិញ (Esc)">✕ តូចវិញ</button>
   </div>
 </div>
 
@@ -468,11 +476,11 @@
 <script src="wib-khmercal.js?v=1"></script>
 <script src="wib-wishes.js?v=3"></script>
 <script src="wib-render.js?v=45"></script>
-<script src="wib-edit.js?v=10"></script>
+<script src="wib-edit.js?v=14"></script>
 <script src="wib-pickers.js?v=18"></script>
 <script src="wib-ui.js?v=32"></script>
 <script src="wib-translate.js?v=4"></script>
-<script src="wib-ai.js?v=1" defer></script>
+<script src="wib-ai.js?v=2" defer></script>
 <script>
 /* ពង្រីក «មើលលទ្ធផល» ពេញអេក្រង់ — ប្រើ Fullscreen API បើមាន បើមិនមានប្រើ CSS ជំនួស (Esc ឬ ✕ ដើម្បីចេញ) */
 (function(){
@@ -480,18 +488,23 @@
   if(!col || !btn || !ex) return;
   function isFs(){ return document.fullscreenElement === col || document.webkitFullscreenElement === col; }
   function quiet(r){ if(r && r.catch) r.catch(function(){}); }
+  function fire(){ try{ document.dispatchEvent(new CustomEvent("wib:expand", { detail: { on: col.classList.contains("expanded") } })); }catch(e){} }
   function openX(){
-    col.classList.add("expanded");
+    col.classList.add("expanded"); fire();
     var f = col.requestFullscreen || col.webkitRequestFullscreen;
     if(f){ try{ quiet(f.call(col)); }catch(e){} }
   }
   function closeX(){
-    col.classList.remove("expanded");
+    col.classList.remove("expanded"); fire(); fsEntered = false;
     if(isFs()){ var x = document.exitFullscreen || document.webkitExitFullscreen; if(x){ try{ quiet(x.call(document)); }catch(e){} } }
   }
+  var fsEntered = false;
+  document.addEventListener("fullscreenchange", function(){ if(isFs()) fsEntered = true; });
+  document.addEventListener("webkitfullscreenchange", function(){ if(isFs()) fsEntered = true; });
+  window.WIB_EXPAND = { open: openX, close: closeX, isOpen: function(){ return col.classList.contains("expanded"); } };
   btn.addEventListener("click", openX);
   ex.addEventListener("click", closeX);
-  function sync(){ if(!isFs()) col.classList.remove("expanded"); }
+  function sync(){ if(!isFs() && col.classList.contains("expanded") && fsEntered){ col.classList.remove("expanded"); fire(); fsEntered = false; } }
   document.addEventListener("fullscreenchange", sync);
   document.addEventListener("webkitfullscreenchange", sync);
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && col.classList.contains("expanded") && !isFs()) closeX(); });

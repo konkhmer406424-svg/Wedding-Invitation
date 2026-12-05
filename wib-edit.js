@@ -87,7 +87,7 @@ function wibPosHtml_(s){
    ====================================================================== */
 function wibEditRuntime(cfg){
   var ROLES = cfg.roles || [];
-  var on = !!cfg.on, hoverEl = null, selEl = null;
+  var on = !!cfg.on, hoverEl = null, selEl = null, lastEl = null, ied = null;
 
   function langOf(el){
     var s = el.closest(".lang-section");
@@ -113,6 +113,10 @@ function wibEditRuntime(cfg){
     if(!on || !e.target || !e.target.closest) return;
     var m = match(e.target);
     hoverEl = m ? m.el : null;
+    if(!hoverEl){   /* ក្បាលពាក្យផ្នែក (ចំណងដៃ · អរគុណ · ទំនាក់ទំនង ...) កែបានដែរ → បង្ហាញរង្វង់ដាច់ៗ */
+      var ti = e.target.closest(".section-title");
+      if(ti && ti.closest("section[data-nav]") && ti.closest("section[data-nav]").getAttribute("data-nav") !== "home") hoverEl = ti;
+    }
     mark(hoverEl, "wib-ed-hover");
   }, true);
   document.addEventListener("mouseout", function(e){
@@ -129,6 +133,7 @@ function wibEditRuntime(cfg){
   document.addEventListener("click", function(e){
     if(!on || !e.target || !e.target.closest) return;
     if(e.target.closest(".wib-ed-ui")) return;
+    if(ied && ied.contains(e.target)) return;   /* កំពុងកែអត្ថបទ → ទុកឲ្យ cursor ដើរតាមធម្មតា */
     var m = match(e.target);
     var secEl = secOf(e.target);
     if(!m){
@@ -158,12 +163,14 @@ function wibEditRuntime(cfg){
       e.preventDefault(); e.stopPropagation();
       selEl = null; hideHandles(); mark(null, "wib-ed-sel"); markSec(secEl);
       var h = secEl.querySelector(".section-title");
-      parent.postMessage({ wibEdit: 1, type: "sec", key: secEl.getAttribute("data-nav"), lang: langOf(secEl), hasTitle: !!h, title: h ? (h.textContent || "").replace(/\u200b/g, "").trim() : "", present: presentKeys(secEl) }, "*");
+      var tClick = e.target.closest(".section-title");
+      if(tClick) lastEl = tClick;
+      parent.postMessage({ wibEdit: 1, type: "sec", titleClick: !!tClick, key: secEl.getAttribute("data-nav"), lang: langOf(secEl), hasTitle: !!h, title: h ? (h.textContent || "").replace(/\u200b/g, "").trim() : "", present: presentKeys(secEl) }, "*");
       return;
     }
     e.preventDefault();
     e.stopPropagation();
-    selEl = m.el;
+    selEl = m.el; lastEl = m.el;
     mark(m.el, "wib-ed-sel");
     markSec(secEl);
     var txt = (m.el.textContent || "").replace(/\u200b/g, "").trim();
@@ -181,6 +188,63 @@ function wibEditRuntime(cfg){
   }
   function hideHandles(){ selPid = null; }
   function showHandles(pid){ selPid = pid; }
+
+  /* ---- កែអត្ថបទផ្ទាល់លើ Preview (ពេលពង្រីកពេញអេក្រង់) ---- */
+  function readText(el){ return String(el.innerText != null ? el.innerText : el.textContent).replace(/\u200b/g, "").replace(/\n+$/, ""); }
+  function stopInline(silent){
+    if(!ied) return;
+    var el = ied; ied = null;
+    el.removeAttribute("contenteditable"); el.classList.remove("wib-ed-editing");
+    if(!silent) parent.postMessage({ wibEdit: 1, type: "inlineEnd" }, "*");
+  }
+  function startInline(el, multi){
+    if(!el) return;
+    stopInline(true);
+    ied = el;
+    el.textContent = readText(el);           /* អក្សរសុទ្ធ — លុបឥទ្ធិពលអក្សរបណ្តោះអាសន្ន */
+    el.classList.add("wib-ed-editing");
+    el.setAttribute("contenteditable", "plaintext-only");
+    if(el.contentEditable !== "plaintext-only") el.setAttribute("contenteditable", "true");
+    try{ el.focus(); var r = document.createRange(); r.selectNodeContents(el); var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r); }catch(err){}
+    el.addEventListener("input", function(){ parent.postMessage({ wibEdit: 1, type: "inlineText", text: readText(el) }, "*"); });
+    el.addEventListener("keydown", function(ev){
+      if(ev.key === "Escape"){ ev.preventDefault(); el.blur(); }
+      else if(ev.key === "Enter" && !multi && !ev.isComposing){ ev.preventDefault(); el.blur(); }
+    });
+    el.addEventListener("paste", function(ev){
+      ev.preventDefault();
+      var tx = (ev.clipboardData || window.clipboardData).getData("text") || "";
+      if(!multi) tx = tx.replace(/\s*\n+\s*/g, " ");
+      document.execCommand("insertText", false, tx);
+    });
+    el.addEventListener("blur", function(){ if(ied === el) stopInline(false); });
+  }
+
+  /* ---- អូសរូបពីម៉ាស៊ីនមកទម្លាក់លើរូបគម្រប / រូប Pre-wedding ---- */
+  function hasFiles(ev){ return !!(ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], "Files") > -1); }
+  function dropTarget(t){
+    var pf = t.closest(".ly-pair .ly-pf"), gi = t.closest(".gallery-item");
+    if(pf || (gi && gi.querySelector("img"))){
+      var ls0 = (pf || gi).closest(".lang-section");
+      var list0 = ls0 ? ls0.querySelectorAll(pf ? ".ly-pair .ly-pf" : ".gallery-item") : [];
+      return { kind: "photo", i: Array.prototype.indexOf.call(list0, pf || gi), el: pf || gi };
+    }
+    var cv = t.closest(".hero.has-cover, .ly-pf");
+    return cv ? { kind: "cover", i: 0, el: cv } : null;
+  }
+  document.addEventListener("dragover", function(e){
+    if(!on || !hasFiles(e) || !e.target || !e.target.closest) return;
+    e.preventDefault();
+    var d = dropTarget(e.target); mark(d ? d.el : null, "wib-ed-drop");
+  }, true);
+  document.addEventListener("dragleave", function(e){ if(e.relatedTarget === null) mark(null, "wib-ed-drop"); }, true);
+  document.addEventListener("drop", function(e){
+    if(!on || !hasFiles(e) || !e.target || !e.target.closest) return;
+    e.preventDefault(); e.stopPropagation(); mark(null, "wib-ed-drop");
+    var f = e.dataTransfer.files && e.dataTransfer.files[0]; if(!f) return;
+    var d = dropTarget(e.target);
+    parent.postMessage({ wibEdit: 1, type: "dropimg", kind: d ? d.kind : "photo", i: d ? d.i : -1, file: f }, "*");
+  }, true);
 
   /* ចាប់យកការជ្រើសពីមុន (ក្រោយ Preview គូរឡើងវិញ) */
   if(cfg.sel){
@@ -201,12 +265,14 @@ function wibEditRuntime(cfg){
   /* ---- បើក/បិទរបៀបកែ ពីទំព័រមេ ---- */
   function applyMode(){
     document.documentElement.classList.toggle("wib-ed-on", on);
-    if(!on){ mark(null, "wib-ed-hover"); mark(null, "wib-ed-sel"); mark(null, "wib-ed-secsel"); hideHandles(); }
+    if(!on){ stopInline(true); mark(null, "wib-ed-hover"); mark(null, "wib-ed-sel"); mark(null, "wib-ed-secsel"); hideHandles(); }
   }
   window.addEventListener("message", function(e){
     if(e.source !== parent || !e.data) return;
     if(e.data.wibEditCmd === "mode"){ on = !!e.data.on; applyMode(); }
     if(e.data.wibEditCmd === "clear"){ mark(null, "wib-ed-sel"); mark(null, "wib-ed-secsel"); hideHandles(); }
+    if(e.data.wibEditCmd === "inlineStart"){ startInline(lastEl, !!e.data.multi); }
+    if(e.data.wibEditCmd === "inlineStop"){ stopInline(true); }
   });
   applyMode();
 }
@@ -216,6 +282,8 @@ var WIB_ED_CSS = ""
   + "html.wib-ed-on .wib-ed-hover{outline:2px dashed #C9A24B;outline-offset:3px;cursor:pointer;}"
   + "html.wib-ed-on .wib-ed-sel{outline:2px solid #C9A24B;outline-offset:3px;}"
   + "html.wib-ed-on section.wib-ed-secsel{outline:2px dashed #C9A24B;outline-offset:-6px;}"
+  + "html.wib-ed-on .wib-ed-editing{outline:2px solid #2f9e5a;outline-offset:3px;cursor:text;-webkit-user-select:text;user-select:text;min-width:1em;}"
+  + "html.wib-ed-on .wib-ed-drop{outline:3px dashed #2f9e5a;outline-offset:-3px;}"
   + ".wib-ed-focus,.wib-ed-seal-h,.wib-ed-hd{display:none;}"
   + "html.wib-ed-on .wib-ed-hd{display:flex;align-items:center;justify-content:center;position:fixed;width:26px;height:26px;border-radius:50%;background:#C9A24B;color:#fff;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.55);font:700 13px/1 sans-serif;z-index:2147483000;touch-action:none;user-select:none;-webkit-user-select:none;}"
   + "html.wib-ed-on .wib-ed-hd-move{cursor:move;}html.wib-ed-on .wib-ed-hd-scale{cursor:nwse-resize;}"
@@ -327,6 +395,10 @@ function wibFlashPreview_(d, key){
     + ".preview-col{position:relative;}"
     + ".wib-ed-chip{position:absolute;left:14px;bottom:14px;z-index:40;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--b-accent,#B8912E);background:var(--b-panel,#fff);color:var(--b-accent,#B8912E);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);}"
     + ".wib-ed-chip.on{background:var(--b-accent,#B8912E);color:var(--b-accent-ink,#fff);}"
+    + ".wib-fs-chip{position:absolute;right:12px;top:calc(var(--mt-h,0px) + 10px);z-index:40;height:38px;padding:0 13px;border-radius:999px;border:1.5px solid var(--b-accent,#B8912E);background:var(--b-panel,#fff);color:var(--b-accent,#B8912E);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none;}"
+    + "@media (max-width:860px){.wib-fs-chip{display:inline-flex;align-items:center;gap:5px;}}"
+    + ".preview-col.expanded .wib-fs-chip{display:none !important;}"
+    + ".wib-ed-chip{z-index:42;}"
     + ".wib-ed-sheet{position:fixed;left:0;top:0;width:min(94vw,420px);z-index:60;margin:0;background:var(--b-panel,#fff);color:var(--b-ink,#222);border:1px solid var(--b-line,#ddd);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:12px 14px;max-height:62vh;overflow:auto;}"
     + ".wib-ed-sheet[hidden]{display:none;}"
     + ".wes-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:grab;touch-action:none;user-select:none;}"
@@ -396,6 +468,19 @@ function wibFlashPreview_(d, key){
   }
   refreshChip();
   if(prevCol) prevCol.appendChild(chip);
+  var fsChip = document.createElement("button");
+  fsChip.type = "button"; fsChip.className = "wib-fs-chip"; fsChip.textContent = "⛶ ពង្រីក"; fsChip.title = "ពង្រីកពេញអេក្រង់";
+  fsChip.addEventListener("click", function(){ if(window.WIB_EXPAND) window.WIB_EXPAND.open(); });
+  if(prevCol) prevCol.appendChild(fsChip);
+  function expanded(){ return !!(prevCol && prevCol.classList.contains("expanded")); }
+  document.addEventListener("wib:expand", function(ev){
+    if(ev.detail && ev.detail.on){
+      var seen = false; try{ seen = sessionStorage.getItem("wib-fs-hint") === "1"; sessionStorage.setItem("wib-fs-hint", "1"); }catch(err){}
+      if(!seen) setTimeout(function(){ showToast("✎ ចុចអក្សរដើម្បីកែផ្ទាល់ · ចុច ឬអូសរូបមកដាក់ដើម្បីដូររូប · ឧបករណ៍ផ្សេងៗនៅ Dock ខាងឆ្វេង · ចុច «✕ តូចវិញ» ដើម្បីចេញ"); }, 400);
+    }else{
+      postFrame({ wibEditCmd: "inlineStop" });
+    }
+  });
 
   function frameWin(){ var f = $id("frame"); return f ? f.contentWindow : null; }
   function postFrame(msg){ var w = frameWin(); if(w){ try{ w.postMessage(msg, "*"); }catch(e){} } }
@@ -458,6 +543,7 @@ function wibFlashPreview_(d, key){
     { k: "map",   ic: "🗺", t: "ផែនទី",             nodes: function(){ return fsByIcon(["🗺"]); } },
     { k: "khqr",  ic: "💝", t: "KHQR ចំណងដៃ",       nodes: function(){ return fsByIcon(["💝"]); } },
     { k: "guest", ic: "🎁", t: "ធៀបសម្រាប់ភ្ញៀវ",     nodes: function(){ return fsByIcon(["🎁"]); } },
+    { k: "aiset",  ic: "🤖", t: "ជំនួយ AI (បង្ហាញ/លាក់/ជាប់)", nodes: function(){ return fsByIcon(["🤖"]); } },
     { k: "backup", ic: "💾", t: "Backup",           nodes: function(){ return fsByIcon(["💾"]); } }
   ];
   function secDef(k){ return SECTIONS.filter(function(d){ return d.k === k; })[0]; }
@@ -532,7 +618,8 @@ function wibFlashPreview_(d, key){
     video: "បិទភ្ជាប់ Link វិឌីអូ (YouTube ល្អបំផុត)។ ទុកទទេ = មិនបង្ហាញ។",
     map: "បិទភ្ជាប់ Link Google Maps (ស្រេចចិត្ត)។",
     khqr: "Upload រូប KHQR (crop ឲ្យនៅតែ QR) ខាងកូនកម្លោះ និង/ឬ កូនក្រមុំ។",
-    guest: "វាយឈ្មោះភ្ញៀវ (មួយបន្ទាត់ម្នាក់) រួចចុចប៊ូតុង Publish ឬ Link សាកល្បង។",
+    guest: "វាយឈ្មោះភ្ញៀវ (មួយបន្ទាត់ម្នាក់) រួចចុចប៊ូតុងបង្កើតលីងភ្ញៀវ ឬ Link សាកល្បង។",
+    aiset: "ធីក/ដកធីក ដើម្បីបង្ហាញ ឬលាក់ប៊ូតុង AI · «ជាប់លើអេក្រង់» = ចាក់សោទីតាំង។",
     backup: "ចុច Export ដើម្បីរក្សាទុកគម្រោង ឬ Import ដើម្បីស្តារ។"
   };
 
@@ -541,7 +628,7 @@ function wibFlashPreview_(d, key){
     { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["tpl", "color", "font", "anim", "tfx", "cover", "frame", "bg"] },
     { g: "info",   ic: "✍️", t: "ព័ត៌មាន",  keys: ["lang", "names", "hero", "eyebrow", "date", "welcome", "parents", "thanks", "program", "venue", "contacts", "dress", "secs"] },
     { g: "media",  ic: "📷", t: "មេឌៀ",     keys: ["photo", "music", "video"] },
-    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["map", "khqr", "backup"] }
+    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["map", "khqr", "aiset", "backup"] }
   ];
   var PUBLISH_KEY = "guest";
   function groupOf(k){ return GROUPS.filter(function(g){ return g.keys.indexOf(k) > -1; })[0]; }
@@ -576,7 +663,7 @@ function wibFlashPreview_(d, key){
   var win = document.createElement("div");
   win.className = "wib-win"; win.hidden = true;
   win.innerHTML = '<div class="wib-win-head"><button type="button" class="wes-btn" id="wwBack" hidden aria-label="ត្រឡប់ទៅបញ្ជី">← បញ្ជី</button><b id="wwTitle"></b><button type="button" class="wes-btn" id="wwClose" aria-label="បិទ">✕</button></div><div class="wib-win-hint" id="wwHint" hidden></div><div class="wib-win-body" id="wwBody"></div>';
-  document.body.appendChild(win);
+  (prevCol || document.body).appendChild(win);
   var held = [], curKey = null;
   try{ var sp = JSON.parse(localStorage.getItem("wib-win-pos") || "null"); if(sp && isFinite(sp.l) && isFinite(sp.t)){ win.style.left = sp.l + "px"; win.style.top = sp.t + "px"; win._moved = true; } }catch(e){}
   makeDraggable(win, win.querySelector(".wib-win-head"));
@@ -631,7 +718,7 @@ function wibFlashPreview_(d, key){
 
   /* ---------- ផ្តល់ដំណឹង ថាបានកែហើយ ---------- */
   var toast = document.createElement("div"); toast.className = "wib-toast"; toast.setAttribute("role", "status");
-  document.body.appendChild(toast);
+  (prevCol || document.body).appendChild(toast);
   var toastT = null, notifyT = null, specificAt = 0;
   function showToast(msg){
     toast.textContent = msg; toast.classList.add("show");
@@ -666,7 +753,7 @@ function wibFlashPreview_(d, key){
   var dkList = document.createElement("div"); dkList.className = "wib-dk-list";
   /* ផ្ទាំងបញ្ជីផ្នែករង (flyout) */
   var fly = document.createElement("div"); fly.className = "wib-fly"; fly.hidden = true;
-  document.body.appendChild(fly);
+  (prevCol || document.body).appendChild(fly);
   var flyBtn = null;
   function closeFly(){
     fly.hidden = true;
@@ -705,10 +792,10 @@ function wibFlashPreview_(d, key){
     b.firstChild.textContent = ic; b.lastChild.textContent = tx;
     return b;
   }
-  /* Publish — ជំហានចុងក្រោយ ដាក់ខាងលើគេ ពណ៌លេចធ្លោ */
+  /* លីងភ្ញៀវ (Publish) — ជំហានចុងក្រោយ ដាក់ខាងលើគេ ពណ៌លេចធ្លោ */
   var pd = secDef(PUBLISH_KEY);
   if(pd){
-    var pb = dockBtn(pd.ic, "Publish", "Publish · " + pd.t); pb.classList.add("pub"); pb.dataset.k = pd.k;
+    var pb = dockBtn(pd.ic, "លីងភ្ញៀវ", "លីងភ្ញៀវ · " + pd.t); pb.classList.add("pub"); pb.dataset.k = pd.k;
     pb.addEventListener("click", function(){ openSection(pd.k); if(isMobile()) closeFly(); });
     dkList.appendChild(pb);
     var sep = document.createElement("div"); sep.className = "wib-dg-sep"; dkList.appendChild(sep);
@@ -733,7 +820,7 @@ function wibFlashPreview_(d, key){
   dkTog.addEventListener("click", function(e){ if(dkTog._long){ dkTog._long = false; e.stopImmediatePropagation(); } }, true);
   document.documentElement.classList.toggle("wib-classic", classic);
   dock.appendChild(dkList); dock.appendChild(dkTog);
-  document.body.appendChild(dock);
+  (prevCol || document.body).appendChild(dock);
 
   $id("wwBack").addEventListener("click", function(){
     var g = curKey ? groupOf(curKey) : null;
@@ -1038,16 +1125,16 @@ function wibFlashPreview_(d, key){
   function extraFor(k, o){
     o = o || {};
     var parts = [];
+    var sk = SEC_OF_TOOL[k];
+    if(sk){ var sb = buildSecBox(sk, o.lang); if(sb) parts.push(sb); }   // ក្បាលពាក្យផ្នែក ដាក់ខាងលើគេ
     if(k === "photo"){
       var a = o.adj ? buildAdjBox(o.adj.kind, o.adj.idx) : (state.coverPhoto ? buildAdjBox("cover", 0) : null);
       if(a) parts.push(a);
     }
-    var sk = SEC_OF_TOOL[k];
-    if(sk){ var sb = buildSecBox(sk, o.lang); if(sb) parts.push(sb); }
     if(!parts.length) return null;
     var w = document.createElement("div");
     parts.forEach(function(p){ w.appendChild(p); });
-    w._first = (k === "photo");
+    w._first = true;
     return w;
   }
   function showTool(k, o){
@@ -1074,26 +1161,92 @@ function wibFlashPreview_(d, key){
     return $id(id);
   }
 
+  /* ---------- ដាក់/ដូររូបដោយផ្ទាល់ (ចុច ឬអូសមកទម្លាក់) ---------- */
+  async function applyImage(kind, i, file){
+    if(!file) return;
+    if(typeof isJpgOrPng_ === "function" && !isJpgOrPng_(file)){ showToast("សូមជ្រើសរើសរូបភាព JPG ឬ PNG ប៉ុណ្ណោះ"); return; }
+    try{
+      if(kind === "cover"){
+        var dc = await compressImage(file, IMG_COVER);
+        state.coverPhoto = dc; state.coverPhotoName = file.name; state.coverOff = false;
+        if(typeof buildCoverPhoto === "function") buildCoverPhoto();
+        update();
+        if(typeof wibNotify_ === "function") wibNotify_("បានដាក់រូបភាពគម្រប"); else showToast("✓ បានដាក់រូបភាពគម្រប");
+      }else{
+        var dp = await compressImage(file, IMG_GALLERY);
+        if(!Array.isArray(state.photos)) state.photos = [];
+        if(!Array.isArray(state.photoNames)) state.photoNames = [];
+        if(i >= 0 && i < state.photos.length){ state.photos[i] = dp; state.photoNames[i] = file.name; }
+        else if(state.photos.length < MAX_PHOTOS){ state.photos.push(dp); state.photoNames.push(file.name); }
+        else { showToast("មានរូបគ្រប់ " + MAX_PHOTOS + " សន្លឹកហើយ — ទាញរូបមកដាក់លើរូបដែលមានដើម្បីដូរ"); return; }
+        if(typeof buildPhotos === "function") buildPhotos();
+        update();
+        if(typeof wibNotify_ === "function") wibNotify_(i >= 0 ? "បានដូររូបភាព" : "បានបន្ថែមរូបភាព"); else showToast("✓ បានដាក់រូបភាព");
+      }
+    }catch(err){ showToast("មិនអាចបើករូបភាពនេះបានទេ សូមជ្រើសរូប JPG/PNG ផ្សេង"); }
+  }
+  function pickImage(kind, i){
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.accept = "image/png,image/jpeg,.png,.jpg,.jpeg";
+    inp.addEventListener("change", function(){ if(inp.files && inp.files[0]) applyImage(kind, i, inp.files[0]); });
+    inp.click();
+  }
+
   /* ---------- សារពី iframe ---------- */
   window.addEventListener("message", function(e){
     var f = $id("frame");
     if(!f || e.source !== f.contentWindow) return;
     var d = e.data;
     if(!d || d.wibEdit !== 1) return;
-    if(d.type === "photo"){
+    if(d.type === "dropimg"){
+      applyImage(d.kind, d.i, d.file);
+    }else if(d.type === "inlineText"){
+      var fld = WIB_ED.rec && WIB_ED.rec.fields && WIB_ED.rec.fields[0];
+      if(fld){ fld.set(String(d.text == null ? "" : d.text)); if(typeof saveDraft === "function") saveDraft(); }
+    }else if(d.type === "inlineEnd"){
+      if(WIB_ED.dirty.timeline && typeof buildTimeline === "function") buildTimeline();
+      if(WIB_ED.dirty.contacts && typeof buildContacts === "function") buildContacts();
+      WIB_ED.dirty = {}; WIB_ED.rec = null;
+      WIB_ED.flashKey = null; WIB_ED.flashAt = Date.now();
+      scheduleUpdate();
+      showToast("✓ បានកែ — មើលលទ្ធផលក្នុង Preview");
+    }else if(d.type === "photo"){
       WIB_ED.sel = null; WIB_ED.secSel = null;
+      if(expanded()){ pickImage("photo", d.i); return; }   /* ពង្រីកពេញអេក្រង់៖ ចុចរូប = ជ្រើសរូបថ្មីដាក់ជំនួស */
       showTool("photo", { adj: { kind: "photo", idx: d.i } });
     }else if(d.type === "cover"){
       WIB_ED.sel = null; WIB_ED.secSel = null;
+      if(expanded()){ pickImage("cover", 0); return; }
       showTool("photo", { adj: { kind: "cover", idx: 0 } });
     }else if(d.type === "sec"){
       WIB_ED.sel = null; WIB_ED.secSel = { key: d.key, lang: d.lang };
+      if(expanded() && d.titleClick && d.hasTitle){   /* កែក្បាលពាក្យផ្នែកផ្ទាល់ */
+        var defT = secLabels(d.lang)[d.key + "Title"], LT = d.lang === "en" ? "en" : "km", keyT = d.key;
+        if(defT != null){
+          WIB_ED.rec = { fields: [{ type: "text", get: function(){ return (state.secTitles && state.secTitles[keyT] && state.secTitles[keyT][LT]) || defT; }, set: function(v){
+            if(!state.secTitles || typeof state.secTitles !== "object" || Array.isArray(state.secTitles)) state.secTitles = {};
+            var vv = String(v).trim(), o = state.secTitles[keyT] || (state.secTitles[keyT] = {});
+            if(!vv || vv === defT) delete o[LT]; else o[LT] = vv.slice(0, 80);
+            if(!o.km && !o.en) delete state.secTitles[keyT];
+          } }] };
+          postFrame({ wibEditCmd: "inlineStart", multi: false });
+          return;
+        }
+      }
       var tk = TOOL_OF_SEC[d.key];
       if(tk) showTool(tk, { lang: d.lang, focusTitle: !!d.hasTitle });
       else { var sb = buildSecBox(d.key, d.lang); if(sb) openWin("secbox", "▤ " + secName(d.key, d.lang), [], null, sb); }
     }else if(d.type === "pick"){
       WIB_ED.sel = { role: d.role, idx: d.idx, pid: null };
       WIB_ED.secSel = d.sec ? { key: d.sec, lang: d.lang } : null;
+      if(expanded()){   /* ពង្រីកពេញអេក្រង់៖ កែអត្ថបទផ្ទាល់លើ Preview បើមានប្រអប់តែមួយ */
+        var recI = fieldsFor(d);
+        if(recI && recI.fields.length === 1 && (recI.fields[0].type === "text" || recI.fields[0].type === "area")){
+          WIB_ED.rec = recI;
+          postFrame({ wibEditCmd: "inlineStart", multi: recI.fields[0].type === "area" });
+          return;
+        }
+      }
       var tool = TOOL_OF_ROLE[d.role];
       if(tool) showTool(tool, { lang: d.lang, focusEl: focusFor(d) });
     }else if(d.type === "color"){

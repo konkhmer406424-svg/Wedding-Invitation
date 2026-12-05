@@ -6,11 +6,12 @@
 if(window.__wibAi) return; window.__wibAi = 1;
 var ENDPOINT = "https://wib-translate.konkhmer406424.workers.dev/chat";
 var TG = "https://t.me/LTMediakh_bot", KB = "wib-ai-btn", KP = "wib-ai-panel";
-var BTN = 52, M = 8;
+var BTN = 44, M = 8, KS = "wib-ai-prefs";
 
-var css = ".wai-btn{position:fixed;z-index:9000;width:"+BTN+"px;height:"+BTN+"px;padding:0;border-radius:50%;border:2px solid #fff;background:#8b5a3c url(logo.png) center/cover no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:grab;touch-action:none;opacity:.9;transition:opacity .2s}"
+var css = ".wai-btn{position:fixed;z-index:9000;width:"+BTN+"px;height:"+BTN+"px;padding:0;border-radius:50%;border:2px solid #8b5a3c;background:#fff url(logo.png) center/58% no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:grab;touch-action:none;opacity:.92;transition:opacity .2s}"
++".wai-btn.pinned{cursor:pointer}"
 +".wai-btn:hover,.wai-btn:focus-visible{opacity:1}.wai-btn.drag{cursor:grabbing;opacity:1;transition:none}.wai-btn.snap{transition:left .25s ease,top .25s ease,opacity .2s}"
-+".wai-btn::after{content:'AI';position:absolute;right:-5px;top:-5px;background:#b3262e;color:#fff;font:700 11px/1 sans-serif;padding:3px 5px;border-radius:9px}"
++".wai-btn::after{content:'AI';position:absolute;right:-5px;top:-5px;background:#b3262e;color:#fff;font:700 9px/1 sans-serif;padding:2px 4px;border-radius:8px}"
 +".wai-panel{position:fixed;z-index:9001;width:min(92vw,350px);height:min(62vh,440px);display:none;flex-direction:column;background:#fff;color:#2b2418;border:1px solid #e6dcc3;border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.28);overflow:hidden;font-family:inherit}"
 +".wai-panel.open{display:flex}.wai-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;background:#8b5a3c;color:#fff;font-weight:700;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}"
 +".wai-h small{font-weight:400;opacity:.8;font-size:11px}.wai-h button{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:0 4px}"
@@ -20,6 +21,7 @@ var css = ".wai-btn{position:fixed;z-index:9000;width:"+BTN+"px;height:"+BTN+"px
 +".wai-f{display:flex;gap:8px;padding:9px;border-top:1px solid #e6dcc3;background:#fff}"
 +".wai-f input{flex:1;min-width:0;padding:8px 12px;border:1px solid #e6dcc3;border-radius:999px;font:inherit;font-size:16px;color:#2b2418;background:#fff}"
 +".wai-f button{padding:8px 15px;border:0;border-radius:999px;background:#8b5a3c;color:#fff;font:inherit;font-weight:700;cursor:pointer}.wai-f button:disabled{opacity:.5}"
++".wai-h .wai-ic{font-size:15px;opacity:.95}.wai-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9100;max-width:min(92vw,380px);padding:9px 15px;border-radius:14px;background:#2b2418;color:#fff;font:13px/1.6 sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center}"
 +"@media print{.wai-btn,.wai-panel{display:none!important}}";
 
 function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt) e.textContent = txt; return e; }
@@ -28,11 +30,17 @@ function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 
 function init(){
+  var prefs = { show: true, pin: false }, sv = load(KS); if(sv && typeof sv === "object"){ if(sv.show === false) prefs.show = false; if(sv.pin === true) prefs.pin = true; }
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   var btn = el("button", "wai-btn"); btn.type = "button"; btn.setAttribute("aria-label", "មានសំណួរទេ? (AI) — អូសដើម្បីផ្លាស់ទី"); btn.title = "មានសំណួរទេ? (AI) — អូសបាន";
   var panel = el("div", "wai-panel"); panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "មានសំណួរទេ? (AI)");
   var head = el("div", "wai-h"), ht = el("span", "", "មានសំណួរទេ? (AI) "); ht.appendChild(el("small", "", "អូសក្បាលនេះបាន"));
-  var x = el("button", "", "×"); x.type = "button"; x.setAttribute("aria-label", "បិទ"); head.appendChild(ht); head.appendChild(x);
+  var x = el("button", "", "×"); x.type = "button"; x.setAttribute("aria-label", "បិទ");
+  var pinB = el("button", "wai-ic", "📍"); pinB.type = "button";
+  var hideB = el("button", "wai-ic", "🙈"); hideB.type = "button"; hideB.title = "លាក់ប៊ូតុង AI"; hideB.setAttribute("aria-label", "លាក់ប៊ូតុង AI");
+  var tools = el("span"); tools.style.cssText = "display:flex;align-items:center;gap:2px;";
+  tools.appendChild(pinB); tools.appendChild(hideB); tools.appendChild(x);
+  head.appendChild(ht); head.appendChild(tools);
   var msgs = el("div", "wai-msgs"), form = el("div", "wai-f");
   var q = el("input"); q.type = "text"; q.maxLength = 400; q.placeholder = "វាយសំណួរ..."; q.autocomplete = "off";
   var send = el("button", "", "ផ្ញើ"); send.type = "button"; form.appendChild(q); form.appendChild(send);
@@ -45,6 +53,46 @@ function init(){
   bp = fit(btn, bp, BTN, BTN); place(btn, bp);
   var pp = load(KP);
 
+  /* ---------- ការកំណត់៖ បង្ហាញ/លាក់ · ជាប់លើអេក្រង់ (ចាក់សោទីតាំង) ---------- */
+  var toastT = null;
+  function toast(msg){
+    var d = document.querySelector(".wai-toast") || document.body.appendChild(el("div", "wai-toast"));
+    d.textContent = msg; d.style.display = "";
+    clearTimeout(toastT); toastT = setTimeout(function(){ d.style.display = "none"; }, 4200);
+  }
+  function applyPrefs(){
+    btn.style.display = prefs.show ? "" : "none";
+    if(!prefs.show) closePanel();
+    btn.classList.toggle("pinned", !!prefs.pin);
+    btn.title = prefs.pin ? "មានសំណួរទេ? (AI) — ជាប់លើអេក្រង់" : "មានសំណួរទេ? (AI) — អូសបាន";
+    pinB.textContent = prefs.pin ? "📌" : "📍";
+    pinB.title = prefs.pin ? "ជាប់លើអេក្រង់ — ចុចដើម្បីអូសបានវិញ" : "ចុចដើម្បីចាក់សោទីតាំង (ជាប់លើអេក្រង់)";
+    var s = document.getElementById("aiShow"), p = document.getElementById("aiPin");
+    if(s) s.checked = !!prefs.show; if(p) p.checked = !!prefs.pin;
+    if(prefs.show){ bp = fit(btn, bp, BTN, BTN); place(btn, bp); }
+  }
+  function setPrefs(o){
+    if(o.show != null) prefs.show = !!o.show;
+    if(o.pin != null) prefs.pin = !!o.pin;
+    save(KS, prefs); applyPrefs();
+  }
+  function resetPos(){
+    try{ localStorage.removeItem(KB); localStorage.removeItem(KP); }catch(e){}
+    pp = null; bp = { x: innerWidth - BTN - 14, y: innerHeight - BTN - 100 }; bp = fit(btn, bp, BTN, BTN); place(btn, bp);
+    if(panel.classList.contains("open")){ closePanel(); openPanel(); }
+  }
+  pinB.addEventListener("click", function(){ setPrefs({ pin: !prefs.pin }); });
+  hideB.addEventListener("click", function(){ setPrefs({ show: false }); toast("ជំនួយ AI ត្រូវបានលាក់ · បើកមកវិញ៖ ធីក «បង្ហាញប៊ូតុង AI» ក្នុង 🤖 ជំនួយ AI (ផ្ទាំង Backup / ⚙️ ផ្សេងៗ)។"); });
+  document.addEventListener("change", function(e){
+    var id = e.target && e.target.id;
+    if(id === "aiShow") setPrefs({ show: e.target.checked });
+    else if(id === "aiPin") setPrefs({ pin: e.target.checked });
+  });
+  document.addEventListener("click", function(e){
+    if(e.target && e.target.id === "aiReset"){ resetPos(); setPrefs({ show: true }); }
+  });
+  window.WIB_AI = { get: function(){ return { show: prefs.show, pin: prefs.pin }; }, set: setPrefs, reset: resetPos };
+
   function openPanel(){
     panel.classList.add("open");
     var w = panel.offsetWidth, h = panel.offsetHeight;
@@ -55,7 +103,7 @@ function init(){
       if(p.y < M) p.y = r.bottom + 10;
     }
     p = fit(panel, p, w, h); place(panel, p);
-    if(!msgs.childNodes.length) add("a", "សួស្តី! សួរខ្ញុំអំពីការប្រើ Builder បាន។ ឧ. «ដាក់ចម្រៀងយ៉ាងម៉េច?» អូសប៊ូតុង ឬក្បាលប្រអប់នេះ ទៅកន្លែងដែលមិនបាំងការងារ។");
+    if(!msgs.childNodes.length) add("a", "សួស្តី! សួរខ្ញុំអំពីការប្រើ Builder បាន។ ឧ. «ដាក់ចម្រៀងយ៉ាងម៉េច?» អូសប៊ូតុង ឬក្បាលប្រអប់នេះ ទៅកន្លែងដែលមិនបាំងការងារ · 📍 ចុចដើម្បីចាក់សោទីតាំង · 🙈 ចុចដើម្បីលាក់។");
     q.focus({ preventScroll: true });
   }
   function closePanel(){ panel.classList.remove("open"); }
@@ -73,6 +121,7 @@ function init(){
     handle.addEventListener("pointermove", function(e){
       if(id !== e.pointerId) return;
       var dx = e.clientX - sx, dy = e.clientY - sy;
+      if(prefs.pin) return;   // ជាប់លើអេក្រង់ = ចាក់សោទីតាំង
       if(!moved && Math.abs(dx) + Math.abs(dy) < 6) return;
       if(!moved){ moved = true; if(isBtn){ btn.classList.remove("snap"); btn.classList.add("drag"); } }
       var p = fit(target, { x: ox + dx, y: oy + dy }, target.offsetWidth, target.offsetHeight); place(target, p);
@@ -117,6 +166,7 @@ function init(){
     busy = false; send.disabled = false; msgs.scrollTop = msgs.scrollHeight;
   }
   send.addEventListener("click", go);
+  applyPrefs();
   q.addEventListener("keydown", function(e){ if(e.key === "Enter" && !e.isComposing) go(); });
 }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
