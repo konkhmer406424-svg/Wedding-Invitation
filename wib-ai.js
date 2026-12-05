@@ -83,7 +83,7 @@ function init(){
     if(panel.classList.contains("open")){ closePanel(); openPanel(); }
   }
   pinB.addEventListener("click", function(){ setPrefs({ pin: !prefs.pin }); });
-  hideB.addEventListener("click", function(){ setPrefs({ show: false }); toast("ជំនួយ AI ត្រូវបានលាក់ · បើកមកវិញ៖ ចុចប៊ូតុង 🤖 នៅ Dock ខាងឆ្វេង។"); });
+  hideB.addEventListener("click", function(){ setPrefs({ show: false }); toast("ជំនួយ AI ត្រូវបានលាក់ · បើកមកវិញ៖ Dock ខាងឆ្វេង → ⚙️ ផ្សេងៗ → 🤖 ជំនួយ AI។"); });
   document.addEventListener("change", function(e){
     var id = e.target && e.target.id;
     if(id === "aiShow") setPrefs({ show: e.target.checked });

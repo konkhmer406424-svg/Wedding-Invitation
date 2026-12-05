@@ -320,6 +320,9 @@ function buildVideoHtml(v, lang){
   return iframe + `<a class="video-open" href="${escapeHtml(v.url)}" target="_blank" rel="noopener">▶ ${cap}</a>`;
 }
 
+// តំណនៅបាតធៀបភ្ញៀវ (LT Media) — កែតំណទាំងពីរនៅទីនេះតែមួយកន្លែង
+const LT_TELEGRAM_URL = "https://t.me/LTMediakh_bot";
+const LT_INVITE_URL = "https://konkhmer406424-svg.github.io/Wedding-Invitation/";   // ទំព័រ Builder — បើប្តូរឈ្មោះ repo ត្រូវកែត្រង់នេះតាម
 function buildSection(s, t, lang){
   const L = LABELS[lang];
   const isKm = lang === "km";
@@ -504,7 +507,7 @@ ${namesHtml}
 <p class="hero-date">${heroDateHtml}</p>${lyp.post}
 </section>
 ${bodySections}
-<footer><div class="thanks display">${L.thanks}</div><div>${escapeHtml(groom)} ${L.and} ${escapeHtml(bride)}</div></footer>
+<footer><div class="thanks display">${L.thanks}</div><div>${escapeHtml(groom)} ${L.and} ${escapeHtml(bride)}</div><p class="dinv-credit"><span class="dc-t">${isKm ? "💌 ពេញចិត្តធៀបនេះ? ធ្វើដោយ LT Media" : "💌 Love this invitation? Made by LT Media"}</span><span class="dc-l"><a href="${LT_TELEGRAM_URL}" target="_blank" rel="noopener">${isKm ? "✈️ ទាក់ទងតាម Telegram" : "✈️ Contact on Telegram"}</a><a href="${LT_INVITE_URL}" target="_blank" rel="noopener">${isKm ? "🎀 បង្កើតធៀបរបស់អ្នក" : "🎀 Create your invitation"}</a></span></p></footer>
 </section>`;
 }
 
@@ -1292,6 +1295,11 @@ ${typeof KHCAL_CSS === "string" ? KHCAL_CSS : ""}
 @media(max-width:420px){.countdown{gap:8px;flex-wrap:nowrap;}.cd-unit{width:auto;flex:1 1 0;min-width:0;}.cd-num{font-size:34px;}}
 footer{text-align:center;padding:30px 24px 36px;color:var(--ink);opacity:.75;font-size:15px;}
 footer .thanks{font-size:22px;color:var(--accent-1);opacity:1;margin-bottom:6px;}
+footer .dinv-credit{margin:22px 0 0;font-size:12.5px;line-height:1.6;opacity:.7;}
+footer .dinv-credit .dc-t{display:block;margin-bottom:6px;}
+footer .dinv-credit .dc-l{display:flex;gap:10px 18px;justify-content:center;flex-wrap:wrap;}
+footer .dinv-credit a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor;padding-bottom:1px;}
+footer .dinv-credit a:hover{opacity:1;color:var(--accent-1);}
 .lang-toggle{position:fixed;top:16px;right:16px;z-index:100;display:flex;background:var(--ctl-bg);border:1px solid color-mix(in srgb, var(--border) 55%, transparent);border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.08);}
 .lang-toggle button{border:none;background:none;padding:8px 16px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--ink);font-family:'Kantumruy Pro',sans-serif;font-style:normal;font-weight:600;text-shadow:0 0 3px var(--card),0 0 8px var(--card);}
 .lang-toggle button.active{background:var(--accent-1);color:#fff;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.25);}

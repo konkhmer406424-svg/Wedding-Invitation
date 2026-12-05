@@ -435,6 +435,8 @@ function wibFlashPreview_(d, key){
     + ".wib-dk-list::-webkit-scrollbar{display:none;}"
     + ".wib-dock.shut .wib-dk-list{display:none;}"
     + "html.wib-classic .wib-dk-list{display:none;}"
+    + ".wib-dock>.wib-dk-ai{display:none;}html.wib-classic .wib-dock>.wib-dk-ai{display:block;}"
+    + ".wib-dg.tpl{border-style:dashed;}"
     + ".wib-dk{width:40px;height:40px;flex:0 0 auto;border-radius:50%;border:1.5px solid var(--b-line,#ddd);background:var(--b-panel,#fff);color:var(--b-ink,#222);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);}"
     + ".wib-dk:hover,.wib-dk.on{border-color:var(--b-accent,#B8912E);background:var(--b-accent,#B8912E);color:var(--b-accent-ink,#fff);}"
     + ".wib-dg{width:58px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 5px;border-radius:14px;border:1.5px solid var(--b-line,#ddd);background:var(--b-panel,#fff);color:var(--b-ink,#222);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);line-height:1.15;}"
@@ -549,7 +551,8 @@ function wibFlashPreview_(d, key){
     { k: "map",   ic: "🗺", t: "ផែនទី",             nodes: function(){ return fsByIcon(["🗺"]); } },
     { k: "khqr",  ic: "💝", t: "KHQR ចំណងដៃ",       nodes: function(){ return fsByIcon(["💝"]); } },
     { k: "guest", ic: "🎁", t: "ធៀបសម្រាប់ភ្ញៀវ",     nodes: function(){ return fsByIcon(["🎁"]); } },
-    { k: "backup", ic: "💾", t: "Backup",           nodes: function(){ return fsByIcon(["💾"]); } }
+    { k: "backup", ic: "💾", t: "Backup",           nodes: function(){ return fsByIcon(["💾"]); } },
+    { k: "ai",    ic: "🤖", t: "ជំនួយ AI",           build: function(){ return buildAiBox(); } }
   ];
   function secDef(k){ return SECTIONS.filter(function(d){ return d.k === k; })[0]; }
   function isMobile(){ try{ return window.matchMedia("(max-width:700px)").matches; }catch(err){ return window.innerWidth <= 700; } }
@@ -624,17 +627,19 @@ function wibFlashPreview_(d, key){
     map: "បិទភ្ជាប់ Link Google Maps (ស្រេចចិត្ត)។",
     khqr: "Upload រូប KHQR (crop ឲ្យនៅតែ QR) ខាងកូនកម្លោះ និង/ឬ កូនក្រមុំ។",
     guest: "វាយឈ្មោះភ្ញៀវ (មួយបន្ទាត់ម្នាក់) រួចចុចប៊ូតុងបង្កើតលីងភ្ញៀវ ឬ Link សាកល្បង។",
-    backup: "ចុច Export ដើម្បីរក្សាទុកគម្រោង ឬ Import ដើម្បីស្តារ។"
+    backup: "ចុច Export ដើម្បីរក្សាទុកគម្រោង ឬ Import ដើម្បីស្តារ។",
+    ai: "បើក/លាក់ប៊ូតុង AI · ចាក់សោទីតាំង · ត្រឡប់ទីតាំងដើម។ ចុចប៊ូតុង AI លើអេក្រង់ដើម្បីសួរសំណួរ។"
   };
 
   /* ក្រុមក្នុង Dock៖ ចុចក្រុម → បញ្ជីផ្នែករងលេចចេញ (ស្លាកអក្សរច្បាស់) · "guest" = Publish ដាក់ដាច់ដោយឡែក */
   var GROUPS = [
-    { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["tpl", "color", "font", "anim", "tfx", "cover", "frame", "bg"] },
+    { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["color", "font", "anim", "tfx", "cover", "frame", "bg"] },
     { g: "info",   ic: "✍️", t: "ព័ត៌មាន",  keys: ["lang", "names", "hero", "eyebrow", "date", "welcome", "parents", "thanks", "program", "venue", "contacts", "dress", "secs"] },
     { g: "media",  ic: "📷", t: "មេឌៀ",     keys: ["photo", "music", "video"] },
-    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["map", "khqr", "backup"] }
+    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["map", "khqr", "backup", "ai"] }
   ];
   var PUBLISH_KEY = "guest";
+  var TPL_KEY = "tpl";   // «គំរូរួចរាល់» = ប៊ូតុង Dock ដាច់ដោយឡែក ពីលើ «ទម្រង់»
   function groupOf(k){ return GROUPS.filter(function(g){ return g.keys.indexOf(k) > -1; })[0]; }
 
   function clampPos(el){
@@ -804,6 +809,13 @@ function wibFlashPreview_(d, key){
     dkList.appendChild(pb);
     var sep = document.createElement("div"); sep.className = "wib-dg-sep"; dkList.appendChild(sep);
   }
+  /* 🎀 គំរូរួចរាល់ — ប៊ូតុងដាច់ដោយឡែក ពីលើ «ទម្រង់» (ចុចបើកផ្ទាល់ មិនឆ្លងកាត់បញ្ជីរង) */
+  var td = secDef(TPL_KEY);
+  if(td){
+    var tb = dockBtn(td.ic, "គំរូ", td.t); tb.classList.add("tpl"); tb.dataset.k = td.k;
+    tb.addEventListener("click", function(){ openSection(td.k); if(isMobile()) closeFly(); });
+    dkList.appendChild(tb);
+  }
   GROUPS.forEach(function(g){
     var b = dockBtn(g.ic, g.t, g.t + " (" + g.keys.length + ")"); b.dataset.g = g.g;
     b.addEventListener("click", function(){ openFly(g, b); });
@@ -823,8 +835,8 @@ function wibFlashPreview_(d, key){
   ["pointerup", "pointerleave", "pointercancel"].forEach(function(ev){ dkTog.addEventListener(ev, function(){ if(pressT){ clearTimeout(pressT); pressT = null; } }); });
   dkTog.addEventListener("click", function(e){ if(dkTog._long){ dkTog._long = false; e.stopImmediatePropagation(); } }, true);
   document.documentElement.classList.toggle("wib-classic", classic);
-  /* 🤖 ជំនួយ AI៖ ចុចម្តង = បង្ហាញ · ចុចម្តងទៀត = លាក់ (ចាក់សោ/លាក់/បិទ នៅលើក្បាលប្រអប់ AI) — នៅខាងក្រៅបញ្ជី ដូច្នេះមានទាំងក្នុង Builder ពេញ */
-  var aiBtn = document.createElement("button"); aiBtn.type = "button"; aiBtn.className = "wib-dk"; aiBtn.textContent = "🤖";
+  /* 🤖 ជំនួយ AI៖ ក្នុងរបៀបធម្មតា ប៊ូតុងនេះនៅក្នុង Dock «ផ្សេងៗ» (បើកផ្ទាំង AI)។ ប៊ូតុងមូលនេះបង្ហាញតែក្នុង Builder ពេញ (classic) ដែល Dock លាក់ ដើម្បីបើក/លាក់ AI បានដដែល */
+  var aiBtn = document.createElement("button"); aiBtn.type = "button"; aiBtn.className = "wib-dk wib-dk-ai"; aiBtn.textContent = "🤖";
   aiBtn.title = "ជំនួយ AI — ចុចបង្ហាញ · ចុចម្តងទៀតដើម្បីលាក់";
   aiBtn.addEventListener("click", function(){ if(window.WIB_AI) window.WIB_AI.set({ show: !window.WIB_AI.get().show }); });
   document.addEventListener("wib:ai-prefs", function(ev){ aiBtn.classList.toggle("on", !!(ev.detail && ev.detail.show)); });
@@ -1018,6 +1030,32 @@ function wibFlashPreview_(d, key){
     }
     draw();
     return wrap;
+  }
+
+  /* ---------- 🤖 ជំនួយ AI (ក្នុង Dock «ផ្សេងៗ») ----------
+     ប្រើ id aiShow / aiPin / aiReset ដែល wib-ai.js ស្តាប់ស្រាប់ — មិនចាំបាច់កែ logic ក្នុង wib-ai.js */
+  function buildAiBox(){
+    var box = document.createElement("div");
+    var cur = (window.WIB_AI && window.WIB_AI.get) ? window.WIB_AI.get() : { show: true, pin: false };
+    function chk(id, label, on){
+      var r = document.createElement("div"); r.className = "wes-sr"; r.style.cssText = "padding:6px 0;border-bottom:1px solid var(--b-line,#eee);";
+      var lb = document.createElement("label"); lb.style.cssText = "flex:1;display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;";
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!on; cb.style.cssText = "width:18px;height:18px;";
+      lb.appendChild(cb); lb.appendChild(document.createTextNode(label)); r.appendChild(lb); box.appendChild(r);
+    }
+    if(!window.WIB_AI){
+      var w = document.createElement("p"); w.className = "wes-hint"; w.textContent = "ជំនួយ AI មិនទាន់ផ្ទុកទេ — សូមផ្ទុកទំព័រឡើងវិញ។"; box.appendChild(w);
+      return box;
+    }
+    chk("aiShow", "🤖 បង្ហាញប៊ូតុង AI លើអេក្រង់", cur.show);
+    chk("aiPin", "📌 ចាក់សោទីតាំង (មិនអូស)", cur.pin);
+    var rb = document.createElement("button"); rb.type = "button"; rb.id = "aiReset"; rb.className = "wes-btn"; rb.style.marginTop = "10px";
+    rb.textContent = "↺ ត្រឡប់ទីតាំងប៊ូតុង AI ទៅដើម";
+    box.appendChild(rb);
+    var h = document.createElement("p"); h.className = "wes-hint";
+    h.textContent = "ប៊ូតុង AI អូសបាន ហើយចងចាំទីតាំង · ចុចវាដើម្បីសួរអំពីការប្រើ Builder។";
+    box.appendChild(h);
+    return box;
   }
 
   /* ---------- ប្រើ/មិនប្រើ ផ្នែកនីមួយៗ (ឬទាំងអស់) ---------- */
