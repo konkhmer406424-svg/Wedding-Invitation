@@ -139,11 +139,17 @@ function wibEditRuntime(cfg){
     if(!m){
       /* រូប Pre-wedding (ក្នុង Gallery ឬគូស៊ុម) → ពង្រីក/រំកិល · រូបគម្រប → ពង្រីក/រំកិល/បិទ */
       var pf = e.target.closest(".ly-pair .ly-pf"), gi = e.target.closest(".gallery-item");
-      if(pf || (gi && gi.querySelector("img"))){
-        var ls0 = (pf || gi).closest(".lang-section");
-        var list0 = ls0 ? ls0.querySelectorAll(pf ? ".ly-pair .ly-pf" : ".gallery-item") : [];
+      if(!pf && gi && gi.querySelector("img")){
+        /* រូបក្នុង Gallery → ឧបករណ៍កែផ្ទាល់លើរូប (ដូរ · ដក · អូសរំកិល · អូសជ្រុងពង្រីក) */
         e.preventDefault(); e.stopPropagation();
-        parent.postMessage({ wibEdit: 1, type: "photo", i: Array.prototype.indexOf.call(list0, pf || gi) }, "*");
+        peShow(gi, true);
+        return;
+      }
+      if(pf){
+        var ls0 = pf.closest(".lang-section");
+        var list0 = ls0 ? ls0.querySelectorAll(".ly-pair .ly-pf") : [];
+        e.preventDefault(); e.stopPropagation();
+        parent.postMessage({ wibEdit: 1, type: "photo", i: Array.prototype.indexOf.call(list0, pf) }, "*");
         return;
       }
       if(!secEl && e.target.closest(".hero.has-cover, .ly-pf")){
@@ -226,9 +232,141 @@ function wibEditRuntime(cfg){
   document.addEventListener("mousemove", function(e){ setNear(e.clientY < 70); }, true);
   document.documentElement.addEventListener("mouseleave", function(){ setNear(false); });
 
+  /* ---- ឧបករណ៍កែរូប Gallery ផ្ទាល់លើរូប៖ បង្ហាញពេលដាក់ mouse លើ ឬចុចលើរូប ----
+     • អូសលើរូប = រំកិល (លើ/ក្រោម/ឆ្វេង/ស្តាំ) ក្រោយពង្រីក · អូសជ្រុងទាំង ៤ = ពង្រីក/ពង្រួម
+     • ប៊ូតុង 🔄 ដូររូប · ↺ ដើម · 🗑 ដករូប (ចុចពីរដង) · ចុចលើរូប = ឱ្យឧបករណ៍នៅជាប់ */
+  var PE = { box: null, bar: null, zl: null, item: null, i: -1, pinned: false, adj: cfg.adj || {}, drag: null, cur: null, raf: 0, delT: null, delArm: false, delBtn: null };
+  function cl(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function peIndex(gi){ var ls = gi.closest(".lang-section"); return ls ? Array.prototype.indexOf.call(ls.querySelectorAll(".gallery-item"), gi) : -1; }
+  function peCur(i){
+    var a = PE.adj[i], z = a ? Number(a.z) : NaN, x = a ? Number(a.x) : NaN, y = a ? Number(a.y) : NaN;
+    return { z: isFinite(z) ? z : 100, x: isFinite(x) ? x : 50, y: isFinite(y) ? y : 50 };
+  }
+  function peApply(i, p, live){
+    var secs = document.querySelectorAll(".lang-section");
+    for(var a = 0; a < secs.length; a++){
+      var gi = secs[a].querySelectorAll(".gallery-item")[i]; if(!gi) continue;
+      var img = gi.querySelector("img"), fr = gi.querySelector(".frame");
+      if(!img) continue;
+      if(p.z <= 100 && p.x === 50 && p.y === 50){
+        img.style.removeProperty("object-fit"); img.style.removeProperty("object-position");
+        img.style.removeProperty("transform"); img.style.removeProperty("transform-origin");
+        if(fr) fr.classList.remove("pz");
+      }else{
+        img.style.objectFit = "cover"; img.style.objectPosition = p.x + "% " + p.y + "%";
+        img.style.transform = "scale(" + (p.z / 100).toFixed(2) + ")"; img.style.transformOrigin = p.x + "% " + p.y + "%";
+        if(fr) fr.classList.add("pz");
+      }
+      img.style.transition = live ? "none" : "";
+    }
+  }
+  function peCommit(i, p){
+    if(p.z <= 100 && p.x === 50 && p.y === 50) delete PE.adj[i]; else PE.adj[i] = { z: p.z, x: p.x, y: p.y };
+    parent.postMessage({ wibEdit: 1, type: "photoAdj", i: i, z: p.z, x: p.x, y: p.y }, "*");
+  }
+  function peLabel(p){ if(PE.zl) PE.zl.textContent = "🔍 " + Math.round((p || peCur(PE.i)).z) + "%"; }
+  function peDisarm(){ clearTimeout(PE.delT); PE.delArm = false; if(PE.delBtn) PE.delBtn.textContent = "🗑 ដក"; }
+  function peRect(){
+    if(!PE.item || !PE.item.isConnected){ peHide(); return; }
+    var fr = PE.item.querySelector(".frame") || PE.item, r = fr.getBoundingClientRect(), b = PE.box.style;
+    b.left = (r.left - 4) + "px"; b.top = (r.top - 4) + "px"; b.width = (r.width + 8) + "px"; b.height = (r.height + 8) + "px";
+    PE.raf = requestAnimationFrame(peRect);
+  }
+  function peHide(){
+    cancelAnimationFrame(PE.raf); peDisarm();
+    if(PE.box){ PE.box.classList.remove("show"); PE.box.classList.remove("pin"); PE.box.classList.remove("drag"); }
+    PE.item = null; PE.i = -1; PE.pinned = false; PE.drag = null;
+  }
+  function peBuild(){
+    if(PE.box) return;
+    var b = document.createElement("div"); b.className = "wib-pe wib-ed-ui";
+    b.innerHTML = '<div class="wib-pe-body" title="អូសដើម្បីរំកិលរូប (ពង្រីកមុនសិន)"></div>'
+      + '<div class="wib-pe-bar"><span class="wib-pe-z"></span>'
+      + '<button type="button" data-a="pick" title="ដូររូបថ្មី">🔄 ដូររូប</button>'
+      + '<button type="button" data-a="reset" title="ត្រឡប់ការពង្រីក/ទីតាំងទៅដើម">↺ ដើម</button>'
+      + '<button type="button" data-a="del" title="ដករូបនេះចេញ">🗑 ដក</button></div>'
+      + '<i class="wib-pe-h" data-c="nw"></i><i class="wib-pe-h" data-c="ne"></i><i class="wib-pe-h" data-c="sw"></i><i class="wib-pe-h" data-c="se"></i>';
+    document.body.appendChild(b);
+    PE.box = b; PE.bar = b.querySelector(".wib-pe-bar"); PE.zl = b.querySelector(".wib-pe-z"); PE.delBtn = b.querySelector('[data-a="del"]');
+    b.addEventListener("pointerdown", function(e){
+      if(e.button !== undefined && e.button !== 0) return;
+      if(e.target.closest(".wib-pe-bar") || !PE.item) return;
+      e.preventDefault(); e.stopPropagation();
+      var fr = PE.item.querySelector(".frame") || PE.item, r = fr.getBoundingClientRect(), c = peCur(PE.i);
+      var isZoom = !!e.target.closest(".wib-pe-h");
+      PE.drag = { mode: isZoom ? "zoom" : "pan", id: e.pointerId, sx: e.clientX, sy: e.clientY, r: r, z0: c.z, x0: c.x, y0: c.y, moved: false, el: e.target,
+        d0: Math.max(12, Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2))) };
+      try{ e.target.setPointerCapture(e.pointerId); }catch(err){}
+      b.classList.add("drag"); peDisarm();
+    });
+    b.addEventListener("pointermove", function(e){
+      var d = PE.drag; if(!d || e.pointerId !== d.id) return;
+      var dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+      if(!d.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+      d.moved = true; e.preventDefault();
+      var p = { z: d.z0, x: d.x0, y: d.y0 };
+      if(d.mode === "zoom"){
+        var dist = Math.hypot(e.clientX - (d.r.left + d.r.width / 2), e.clientY - (d.r.top + d.r.height / 2));
+        p.z = cl(Math.round(d.z0 * dist / d.d0), 100, 300);
+      }else{
+        var zr = d.z0 / 100;
+        if(zr > 1.02){   /* ទីតាំង % ↔ ផ្នែកដែលមើលឃើញ៖ អូស ១ px = រូបរំកិលតាមម្រាមដៃ ១ : ១ */
+          p.x = cl(Math.round(d.x0 - dx / d.r.width * 100 / (zr - 1)), 0, 100);
+          p.y = cl(Math.round(d.y0 - dy / d.r.height * 100 / (zr - 1)), 0, 100);
+        }
+      }
+      PE.cur = p; peApply(PE.i, p, true); peLabel(p);
+    });
+    function end(e){
+      var d = PE.drag; if(!d || (e && e.pointerId !== d.id)) return;
+      PE.drag = null; b.classList.remove("drag");
+      try{ d.el.releasePointerCapture(d.id); }catch(err){}
+      if(d.moved && PE.cur){ peApply(PE.i, PE.cur, false); peCommit(PE.i, PE.cur); PE.cur = null; }
+      else if(!d.moved){ PE.pinned = true; b.classList.add("pin"); }
+    }
+    b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end);
+    PE.bar.addEventListener("click", function(e){
+      var btn = e.target.closest("button"); if(!btn || PE.i < 0) return;
+      e.preventDefault(); e.stopPropagation();
+      var a = btn.getAttribute("data-a");
+      if(a === "pick"){ peDisarm(); parent.postMessage({ wibEdit: 1, type: "photoPick", i: PE.i }, "*"); }
+      else if(a === "reset"){ peDisarm(); var p0 = { z: 100, x: 50, y: 50 }; peApply(PE.i, p0, false); peCommit(PE.i, p0); peLabel(p0); }
+      else if(a === "del"){
+        if(!PE.delArm){ PE.delArm = true; btn.textContent = "🗑 ប្រាកដទេ?"; PE.delT = setTimeout(peDisarm, 2600); }
+        else{ var di = PE.i; peHide(); parent.postMessage({ wibEdit: 1, type: "photoDel", i: di }, "*"); }
+      }
+    });
+  }
+  function peShow(gi, pin){
+    if(!on || ied) return;
+    var img = gi.querySelector("img"), i = peIndex(gi);
+    if(!img || i < 0) return;
+    peBuild();
+    if(PE.item !== gi){ peDisarm(); PE.item = gi; PE.i = i; }
+    if(pin) PE.pinned = true;
+    PE.box.classList.add("show"); PE.box.classList.toggle("pin", PE.pinned);
+    peLabel();
+    cancelAnimationFrame(PE.raf); peRect();
+  }
+  document.addEventListener("mouseover", function(e){
+    if(!on || PE.drag || !e.target || !e.target.closest) return;
+    if(e.target.closest(".wib-pe")) return;
+    var gi = e.target.closest(".gallery-item");
+    if(gi && !e.target.closest(".ly-pair .ly-pf") && gi.querySelector("img")){ if(PE.item && PE.item !== gi && PE.pinned) return; peShow(gi, false); }
+    else if(PE.item && !PE.pinned) peHide();
+  }, true);
+  document.addEventListener("pointerdown", function(e){
+    if(!PE.item || !e.target || !e.target.closest || e.target.closest(".wib-pe")) return;
+    if(e.target.closest(".gallery-item") === PE.item) return;
+    peHide();
+  }, true);
+  document.documentElement.addEventListener("mouseleave", function(){ if(PE.item && !PE.pinned && !PE.drag) peHide(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && PE.item) peHide(); });
+
   /* ---- អូសរូបពីម៉ាស៊ីនមកទម្លាក់លើរូបគម្រប / រូប Pre-wedding ---- */
   function hasFiles(ev){ return !!(ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], "Files") > -1); }
   function dropTarget(t){
+    if(t.closest(".wib-pe") && PE.item && PE.i >= 0) return { kind: "photo", i: PE.i, el: PE.item.querySelector(".frame") || PE.item };
     var pf = t.closest(".ly-pair .ly-pf"), gi = t.closest(".gallery-item");
     if(pf || (gi && gi.querySelector("img"))){
       var ls0 = (pf || gi).closest(".lang-section");
@@ -271,7 +409,7 @@ function wibEditRuntime(cfg){
   /* ---- បើក/បិទរបៀបកែ ពីទំព័រមេ ---- */
   function applyMode(){
     document.documentElement.classList.toggle("wib-ed-on", on);
-    if(!on){ stopInline(true); mark(null, "wib-ed-hover"); mark(null, "wib-ed-sel"); mark(null, "wib-ed-secsel"); hideHandles(); }
+    if(!on){ stopInline(true); peHide(); mark(null, "wib-ed-hover"); mark(null, "wib-ed-sel"); mark(null, "wib-ed-secsel"); hideHandles(); }
   }
   window.addEventListener("message", function(e){
     if(e.source !== parent || !e.data) return;
@@ -290,6 +428,17 @@ var WIB_ED_CSS = ""
   + "html.wib-ed-on section.wib-ed-secsel{outline:2px dashed #C9A24B;outline-offset:-6px;}"
   + "html.wib-ed-on .wib-ed-editing{outline:2px solid #2f9e5a;outline-offset:3px;cursor:text;-webkit-user-select:text;user-select:text;min-width:1em;}"
   + "html.wib-ed-on .wib-ed-drop{outline:3px dashed #2f9e5a;outline-offset:-3px;}"
+  + ".wib-pe{display:none;}"
+  + "html.wib-ed-on .wib-pe.show{display:block;position:fixed;z-index:2147482500;box-sizing:border-box;border:2px dashed #C9A24B;border-radius:6px;pointer-events:none;}"
+  + "html.wib-ed-on .wib-pe.show.pin,html.wib-ed-on .wib-pe.show.drag{border-style:solid;}"
+  + ".wib-pe-body{position:absolute;inset:0;pointer-events:auto;cursor:grab;touch-action:none;}"
+  + ".wib-pe.drag .wib-pe-body{cursor:grabbing;}"
+  + ".wib-pe-h{position:absolute;width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:#C9A24B;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.55);pointer-events:auto;touch-action:none;}"
+  + ".wib-pe-h[data-c=nw]{left:-8px;top:-8px;cursor:nwse-resize;}.wib-pe-h[data-c=se]{right:-8px;bottom:-8px;cursor:nwse-resize;}"
+  + ".wib-pe-h[data-c=ne]{right:-8px;top:-8px;cursor:nesw-resize;}.wib-pe-h[data-c=sw]{left:-8px;bottom:-8px;cursor:nesw-resize;}"
+  + ".wib-pe-bar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;max-width:calc(100% - 28px);pointer-events:auto;}"
+  + ".wib-pe-bar button,.wib-pe-z{font:600 12px/1 sans-serif;padding:6px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.85);background:rgba(30,24,12,.78);color:#fff;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.4);}"
+  + ".wib-pe-bar button{cursor:pointer;}.wib-pe-bar button:hover{background:#C9A24B;}.wib-pe-z{background:rgba(255,255,255,.88);color:#3a2e12;border-color:transparent;}"
   + ".wib-ed-focus,.wib-ed-seal-h,.wib-ed-hd{display:none;}"
   + "html.wib-ed-on .wib-ed-hd{display:flex;align-items:center;justify-content:center;position:fixed;width:26px;height:26px;border-radius:50%;background:#C9A24B;color:#fff;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.55);font:700 13px/1 sans-serif;z-index:2147483000;touch-action:none;user-select:none;-webkit-user-select:none;}"
   + "html.wib-ed-on .wib-ed-hd-move{cursor:move;}html.wib-ed-on .wib-ed-hd-scale{cursor:nwse-resize;}"
@@ -304,7 +453,7 @@ var WIB_ED_CSS = ""
 /* ហៅពី renderInvitation() — មានតែក្នុង Preview */
 function wibEditHtml_(s){
   if(!s || !s.__preview) return "";
-  var cfg = JSON.stringify({ on: !!WIB_ED.on, sel: s.__editSel || null, secSel: s.__editSec || null, roles: WIB_ROLES_ }).replace(/</g, "\\u003c");
+  var cfg = JSON.stringify({ on: !!WIB_ED.on, sel: s.__editSel || null, secSel: s.__editSec || null, roles: WIB_ROLES_, adj: (s.photoAdj && typeof s.photoAdj === "object" && !Array.isArray(s.photoAdj)) ? s.photoAdj : {} }).replace(/</g, "\\u003c");
   return "<style>" + WIB_ED_CSS + "</style><script>(" + wibEditRuntime.toString() + ")(" + cfg + ");<\/script>";
 }
 
@@ -484,7 +633,7 @@ function wibFlashPreview_(d, key){
   document.addEventListener("wib:expand", function(ev){
     if(ev.detail && ev.detail.on){
       var seen = false; try{ seen = sessionStorage.getItem("wib-fs-hint") === "1"; sessionStorage.setItem("wib-fs-hint", "1"); }catch(err){}
-      if(!seen) setTimeout(function(){ showToast("✎ ចុចអក្សរដើម្បីកែផ្ទាល់ · ចុច ឬអូសរូបមកដាក់ដើម្បីដូររូប · ឧបករណ៍ផ្សេងៗនៅ Dock ខាងឆ្វេង · ចេញ៖ ដាក់ mouse ទៅគែមលើ → ចុច «✕ តូចវិញ» (ឬ Esc)"); }, 400);
+      if(!seen) setTimeout(function(){ showToast("✎ ចុចអក្សរដើម្បីកែផ្ទាល់ · ដាក់ mouse ឬចុចលើរូបដើម្បីដូរ · ដក · ពង្រីក · រំកិល · ឧបករណ៍ផ្សេងៗនៅ Dock ខាងឆ្វេង · ចេញ៖ ដាក់ mouse ទៅគែមលើ → ចុច ✕ (ឬ Esc)"); }, 400);
     }else{
       postFrame({ wibEditCmd: "inlineStop" });
     }
@@ -634,9 +783,9 @@ function wibFlashPreview_(d, key){
   /* ក្រុមក្នុង Dock៖ ចុចក្រុម → បញ្ជីផ្នែករងលេចចេញ (ស្លាកអក្សរច្បាស់) · "guest" = Publish ដាក់ដាច់ដោយឡែក */
   var GROUPS = [
     { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["color", "font", "anim", "tfx", "cover", "frame", "bg"] },
-    { g: "info",   ic: "✍️", t: "ព័ត៌មាន",  keys: ["lang", "names", "hero", "eyebrow", "date", "welcome", "parents", "thanks", "program", "venue", "contacts", "dress", "secs"] },
+    { g: "info",   ic: "✍️", t: "ព័ត៌មាន",  keys: ["lang", "names", "hero", "eyebrow", "date", "welcome", "parents", "thanks", "program", "venue", "contacts", "dress"] },
     { g: "media",  ic: "📷", t: "មេឌៀ",     keys: ["photo", "music", "video"] },
-    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["map", "khqr", "backup", "ai"] }
+    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["secs", "map", "khqr", "backup", "ai"] }
   ];
   var PUBLISH_KEY = "guest";
   var TPL_KEY = "tpl";   // «គំរូរួចរាល់» = ប៊ូតុង Dock ដាច់ដោយឡែក ពីលើ «ទម្រង់»
@@ -1235,7 +1384,12 @@ function wibFlashPreview_(d, key){
   function pickImage(kind, i){
     var inp = document.createElement("input");
     inp.type = "file"; inp.accept = "image/png,image/jpeg,.png,.jpg,.jpeg";
-    inp.addEventListener("change", function(){ if(inp.files && inp.files[0]) applyImage(kind, i, inp.files[0]); });
+    var X = window.WIB_EXPAND;
+    if(X && X.keep) X.keep();   // ពង្រីកពេញអេក្រង់៖ កុំឱ្យ Preview ពង្រួមពេលបើកប្រអប់ជ្រើសរូប
+    function done(){ window.removeEventListener("focus", onFocus); if(X && X.release) setTimeout(X.release, 1500); }
+    function onFocus(){ done(); }
+    inp.addEventListener("change", function(){ if(inp.files && inp.files[0]) applyImage(kind, i, inp.files[0]); done(); });
+    window.addEventListener("focus", onFocus);   // បិទប្រអប់ដោយមិនជ្រើស (Cancel)
     inp.click();
   }
 
@@ -1263,6 +1417,28 @@ function wibFlashPreview_(d, key){
       WIB_ED.flashKey = null; WIB_ED.flashAt = Date.now();
       scheduleUpdate();
       showToast("✓ បានកែ — មើលលទ្ធផលក្នុង Preview");
+    }else if(d.type === "photoAdj"){
+      var ai = d.i | 0, az = Math.min(300, Math.max(100, Math.round(Number(d.z)) || 100)), ax = Math.round(Number(d.x)), ay = Math.round(Number(d.y));
+      if(!isFinite(ax)) ax = 50; if(!isFinite(ay)) ay = 50;
+      if(!state.photoAdj || typeof state.photoAdj !== "object" || Array.isArray(state.photoAdj)) state.photoAdj = {};
+      if(az === 100 && ax === 50 && ay === 50) delete state.photoAdj[ai]; else state.photoAdj[ai] = { z: az, x: Math.min(100, Math.max(0, ax)), y: Math.min(100, Math.max(0, ay)) };
+      if(typeof saveDraft === "function") saveDraft();   // Preview កែរួចហើយផ្ទាល់ — មិនចាំបាច់គូរឡើងវិញ
+      showToast("✓ បានកែទំហំ/ទីតាំងរូប");
+    }else if(d.type === "photoPick"){
+      pickImage("photo", d.i | 0);
+    }else if(d.type === "photoDel"){
+      var di = d.i | 0;
+      if(Array.isArray(state.photos) && di >= 0 && di < state.photos.length){
+        state.photos.splice(di, 1);
+        if(Array.isArray(state.photoNames)) state.photoNames.splice(di, 1);
+        var pa = state.photoAdj;
+        if(pa && typeof pa === "object" && !Array.isArray(pa)){   // រំកិលលេខ photoAdj តាមក្រោយការលុប
+          var np = {}; Object.keys(pa).forEach(function(k){ var n = +k; if(n === di) return; np[n > di ? n - 1 : n] = pa[k]; }); state.photoAdj = np;
+        }
+        if(typeof buildPhotos === "function") buildPhotos();
+        update();
+        showToast("✓ បានដករូបភាព");
+      }
     }else if(d.type === "photo"){
       WIB_ED.sel = null; WIB_ED.secSel = null;
       if(expanded()){ pickImage("photo", d.i); return; }   /* ពង្រីកពេញអេក្រង់៖ ចុចរូប = ជ្រើសរូបថ្មីដាក់ជំនួស */
