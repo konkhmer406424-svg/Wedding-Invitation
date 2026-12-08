@@ -31,9 +31,6 @@
 .preview-col.expanded .expand-exit{display:flex;position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;right:auto;transform:translate(-50%,-160%);opacity:0;pointer-events:none;transition:transform .2s ease,opacity .2s ease;z-index:2147483000;height:42px;padding:0 16px;border-radius:999px;border:2px solid #fff;background:rgba(20,20,20,.78);color:#fff;font:inherit;font-size:14px;font-weight:700;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.45)}
 .preview-col.expanded.exit-show .expand-exit,.preview-col.expanded .expand-exit:hover,.preview-col.expanded .expand-exit:focus-visible{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 @media (hover:none),(pointer:coarse){.preview-col.expanded .expand-exit{transform:translate(-50%,0);opacity:.9;pointer-events:auto;height:36px;padding:0 12px;font-size:13px}}
-/* កុំព្យូទ័រ + Fullscreen ពិត៖ browser មានប៊ូតុង ✕ ផ្ទាល់ខ្លួនរួចហើយ (ផ្នែកលើកណ្តាល) → លាក់ «✕ តូចវិញ» កុំឱ្យជាន់គ្នា។ ទូរស័ព្ទ ឬពេលមិនមែន Fullscreen ពិត នៅបង្ហាញដដែលជាផ្លូវចេញ */
-@media (hover:hover) and (pointer:fine){.preview-col:fullscreen .expand-exit{display:none !important}}
-@media (hover:hover) and (pointer:fine){.preview-col:-webkit-full-screen .expand-exit{display:none !important}}
 </style>
 </head>
 <body>
@@ -473,7 +470,7 @@
 <script src="wib-khmercal.js?v=1"></script>
 <script src="wib-wishes.js?v=3"></script>
 <script src="wib-render.js?v=45"></script>
-<script src="wib-edit.js?v=15"></script>
+<script src="wib-edit.js?v=16"></script>
 <script src="wib-pickers.js?v=18"></script>
 <script src="wib-ui.js?v=32"></script>
 <script src="wib-translate.js?v=4"></script>
@@ -495,22 +492,13 @@
     col.classList.remove("expanded"); fire(); fsEntered = false;
     if(isFs()){ var x = document.exitFullscreen || document.webkitExitFullscreen; if(x){ try{ quiet(x.call(document)); }catch(e){} } }
   }
-  var fsEntered = false, keepUntil = 0;
-  /* ពេលបើកប្រអប់ជ្រើសឯកសារ (ដូររូប) browser ខ្លះចេញពី Fullscreen ដោយខ្លួនឯង → កុំឱ្យ Preview ពង្រួម៖ រក្សារបៀប «expanded» (CSS ពេញបង្អួច) ដដែល */
-  function keep(){ keepUntil = Date.now() + 10 * 60 * 1000; }
-  function release(){ keepUntil = 0; }
+  var fsEntered = false;
   document.addEventListener("fullscreenchange", function(){ if(isFs()) fsEntered = true; });
   document.addEventListener("webkitfullscreenchange", function(){ if(isFs()) fsEntered = true; });
-  window.WIB_EXPAND = { open: openX, close: closeX, keep: keep, release: release, isOpen: function(){ return col.classList.contains("expanded"); } };
+  window.WIB_EXPAND = { open: openX, close: closeX, isOpen: function(){ return col.classList.contains("expanded"); } };
   btn.addEventListener("click", openX);
   ex.addEventListener("click", closeX);
-  function sync(){
-    if(!isFs() && col.classList.contains("expanded") && fsEntered){
-      fsEntered = false;
-      if(Date.now() < keepUntil) return;   // ចេញដោយសារប្រអប់ជ្រើសឯកសារ — នៅពង្រីកដដែល (Esc ឬ ✕ ដើម្បីតូចវិញ)
-      col.classList.remove("expanded"); fire();
-    }
-  }
+  function sync(){ if(!isFs() && col.classList.contains("expanded") && fsEntered){ col.classList.remove("expanded"); fire(); fsEntered = false; } }
   document.addEventListener("fullscreenchange", sync);
   document.addEventListener("webkitfullscreenchange", sync);
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && col.classList.contains("expanded") && !isFs()) closeX(); });
