@@ -852,8 +852,8 @@ function wibFlashPreview_(d, key){
   var GROUPS = [
     { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["color", "font", "anim", "tfx", "fall", "cover", "frame", "bg"] },
     { g: "info",   ic: "✍️", t: "ព័ត៌មាន",  keys: ["lang", "names", "hero", "eyebrow", "date", "welcome", "parents", "thanks", "program", "venue", "contacts", "dress"] },
-    { g: "media",  ic: "📷", t: "មេឌៀ",     keys: ["photo", "music", "video"] },
-    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["secs", "coverAlways", "wishesOn", "map", "khqr", "backup", "ai", "howto", "team"] }
+    { g: "media",  ic: "📷", t: "មេឌៀ",     keys: ["photo", "music", "video", "map", "khqr"] },
+    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["secs", "coverAlways", "wishesOn", "backup", "ai", "howto", "team"] }
   ];
   var PUBLISH_KEY = "guest";
   var TPL_KEY = "tpl";   // «គំរូរួចរាល់» = ប៊ូតុង Dock ដាច់ដោយឡែក ពីលើ «ទម្រង់»
