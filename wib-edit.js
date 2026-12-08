@@ -582,9 +582,6 @@ function wibFlashPreview_(d, key){
     + ".preview-col{position:relative;}"
     + ".wib-ed-chip{position:absolute;left:14px;bottom:14px;z-index:40;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--b-accent,#B8912E);background:var(--b-panel,#fff);color:var(--b-accent,#B8912E);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);}"
     + ".wib-ed-chip.on{background:var(--b-accent,#B8912E);color:var(--b-accent-ink,#fff);}"
-    + ".wib-fs-chip{position:absolute;right:12px;top:calc(var(--mt-h,0px) + 10px);z-index:40;height:38px;padding:0 13px;border-radius:999px;border:1.5px solid var(--b-accent,#B8912E);background:var(--b-panel,#fff);color:var(--b-accent,#B8912E);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none;}"
-    + "@media (max-width:860px){.wib-fs-chip{display:inline-flex;align-items:center;gap:5px;}}"
-    + ".preview-col.expanded .wib-fs-chip{display:none !important;}"
     + ".wib-ed-chip{z-index:42;}"
     + ".wib-ed-sheet{position:fixed;left:0;top:0;width:min(94vw,420px);z-index:60;margin:0;background:var(--b-panel,#fff);color:var(--b-ink,#222);border:1px solid var(--b-line,#ddd);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:12px 14px;max-height:62vh;overflow:auto;}"
     + ".wib-ed-sheet[hidden]{display:none;}"
@@ -657,10 +654,6 @@ function wibFlashPreview_(d, key){
   }
   refreshChip();
   if(prevCol) prevCol.appendChild(chip);
-  var fsChip = document.createElement("button");
-  fsChip.type = "button"; fsChip.className = "wib-fs-chip"; fsChip.textContent = "⛶ ពង្រីក"; fsChip.title = "ពង្រីកពេញអេក្រង់";
-  fsChip.addEventListener("click", function(){ if(window.WIB_EXPAND) window.WIB_EXPAND.open(); });
-  if(prevCol) prevCol.appendChild(fsChip);
   function expanded(){ return !!(prevCol && prevCol.classList.contains("expanded")); }
   document.addEventListener("wib:expand", function(ev){
     if(ev.detail && ev.detail.on){
@@ -1025,6 +1018,23 @@ function wibFlashPreview_(d, key){
   document.addEventListener("wib:ai-prefs", function(ev){ aiBtn.classList.toggle("on", !!(ev.detail && ev.detail.show)); });
   dock.appendChild(dkList); dock.appendChild(aiBtn); dock.appendChild(dkTog);
   (prevCol || document.body).appendChild(dock);
+
+  /* ---------- ទូរស័ព្ទ៖ ពេលប្រអប់ខាងក្រោមបើក លើក Dock ឡើងលើកុំឱ្យប្រអប់បាំង (ពេល Keyboard ចេញ ទុកឱ្យបាំងបាន) ---------- */
+  var baseH = 0, baseW = 0;
+  function liftDock(){
+    var vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    if(window.innerWidth !== baseW){ baseW = window.innerWidth; baseH = 0; }
+    baseH = Math.max(baseH, window.innerHeight);
+    var keyboard = baseH - vh > 150;
+    if(!isMobile() || win.hidden || keyboard){ dock.style.bottom = ""; dkList.style.maxHeight = ""; return; }
+    var b = Math.round(window.innerHeight - win.getBoundingClientRect().top) + 8;
+    dock.style.bottom = b + "px";
+    dkList.style.maxHeight = Math.max(60, window.innerHeight - b - dkTog.offsetHeight - 14) + "px";
+  }
+  if(window.ResizeObserver) new ResizeObserver(liftDock).observe(win);
+  new MutationObserver(liftDock).observe(win, { attributes: true, attributeFilter: ["hidden"] });
+  window.addEventListener("resize", liftDock);
+  if(window.visualViewport) window.visualViewport.addEventListener("resize", liftDock);
 
   $id("wwBack").addEventListener("click", function(){
     var g = curKey ? groupOf(curKey) : null;
