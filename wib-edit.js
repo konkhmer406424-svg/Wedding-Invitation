@@ -582,9 +582,6 @@ function wibFlashPreview_(d, key){
     + ".preview-col{position:relative;}"
     + ".wib-ed-chip{position:absolute;left:14px;bottom:14px;z-index:40;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--b-accent,#B8912E);background:var(--b-panel,#fff);color:var(--b-accent,#B8912E);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);}"
     + ".wib-ed-chip.on{background:var(--b-accent,#B8912E);color:var(--b-accent-ink,#fff);}"
-    + ".wib-fs-chip{position:absolute;right:12px;top:calc(var(--mt-h,0px) + 10px);z-index:40;height:38px;padding:0 13px;border-radius:999px;border:1.5px solid var(--b-accent,#B8912E);background:var(--b-panel,#fff);color:var(--b-accent,#B8912E);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none;}"
-    + "@media (max-width:860px){.wib-fs-chip{display:inline-flex;align-items:center;gap:5px;}}"
-    + ".preview-col.expanded .wib-fs-chip{display:none !important;}"
     + ".wib-ed-chip{z-index:42;}"
     + ".wib-ed-sheet{position:fixed;left:0;top:0;width:min(94vw,420px);z-index:60;margin:0;background:var(--b-panel,#fff);color:var(--b-ink,#222);border:1px solid var(--b-line,#ddd);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:12px 14px;max-height:62vh;overflow:auto;}"
     + ".wib-ed-sheet[hidden]{display:none;}"
@@ -657,10 +654,6 @@ function wibFlashPreview_(d, key){
   }
   refreshChip();
   if(prevCol) prevCol.appendChild(chip);
-  var fsChip = document.createElement("button");
-  fsChip.type = "button"; fsChip.className = "wib-fs-chip"; fsChip.textContent = "⛶ ពង្រីក"; fsChip.title = "ពង្រីកពេញអេក្រង់";
-  fsChip.addEventListener("click", function(){ if(window.WIB_EXPAND) window.WIB_EXPAND.open(); });
-  if(prevCol) prevCol.appendChild(fsChip);
   function expanded(){ return !!(prevCol && prevCol.classList.contains("expanded")); }
   document.addEventListener("wib:expand", function(ev){
     if(ev.detail && ev.detail.on){
