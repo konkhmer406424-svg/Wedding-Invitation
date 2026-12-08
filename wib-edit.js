@@ -78,7 +78,10 @@ function wibPosHtml_(s){
   var pos = (s && s.pos && typeof s.pos === "object") ? s.pos : {};
   if(!Object.keys(pos).length && !(s && s.__preview)) return "";
   var cfg = JSON.stringify({ roles: WIB_ROLES_, pos: pos }).replace(/</g, "\\u003c");
-  return "<script>(" + wibPosRuntime.toString() + ")(" + cfg + ");<\/script>";
+  /* Preview៖ សញ្ញាចម្រៀង ពេលមិនទាន់ជ្រើសចម្រៀង */
+  var note = (s && s.__preview && !s.musicOff && !(typeof musicAsset !== "undefined" && musicAsset))
+    ? '<div style="position:fixed;right:16px;bottom:18px;z-index:100;padding:10px 14px;border-radius:999px;background:rgba(20,20,20,.65);color:#fff;font-size:13px">🎵 មិនទាន់មានចម្រៀង</div>' : "";
+  return note + "<script>(" + wibPosRuntime.toString() + ")(" + cfg + ");<\/script>";
 }
 
 /* ======================================================================
@@ -1260,7 +1263,7 @@ function wibFlashPreview_(d, key){
       box.innerHTML = "";
       var off = secOffList();
       var top = document.createElement("div"); top.className = "wes-quick"; top.style.marginBottom = "8px";
-      [["✓ ប្រើទាំងអស់", function(){ state.coverOff = false; setSecOff([]); draw(); }], ["✗ មិនប្រើទាំងអស់", function(){ setSecOff(SECBASE.slice()); draw(); }]].forEach(function(x){
+      [["✓ ប្រើទាំងអស់", function(){ state.coverOff = false; state.musicOff = false; setSecOff([]); draw(); }], ["✗ មិនប្រើទាំងអស់", function(){ state.musicOff = true; setSecOff(SECBASE.slice()); draw(); }]].forEach(function(x){
         var b = document.createElement("button"); b.type = "button"; b.className = "wes-btn"; b.textContent = x[0]; b.addEventListener("click", x[1]); top.appendChild(b);
       });
       box.appendChild(top);
@@ -1274,6 +1277,7 @@ function wibFlashPreview_(d, key){
         box.appendChild(r);
       }
       row("📷 រូបគម្រប (Cover)", !state.coverOff, function(v){ state.coverOff = !v; scheduleUpdate(); });
+      row("🎵 ចម្រៀង (Music)", !state.musicOff, function(v){ state.musicOff = !v; scheduleUpdate(); });
       var ord = curOrder();
       ord.forEach(function(k, i){
         var up = document.createElement("button"), dn = document.createElement("button");
@@ -1287,7 +1291,7 @@ function wibFlashPreview_(d, key){
         }, [up, dn]);
       });
       var hint = document.createElement("p"); hint.className = "wes-hint";
-      hint.textContent = "ផ្នែកដែលគ្មានទិន្នន័យ (ឧ. គ្មានវិឌីអូ) មិនបង្ហាញទោះបើកក៏ដោយ · ចុចលើផ្នែកក្នុង Preview ឬបើកឧបករណ៍ក្នុង «ព័ត៌មាន» ដើម្បីកែក្បាលពាក្យ";
+      hint.textContent = "ផ្នែកដែលគ្មានទិន្នន័យ បង្ហាញតែក្នុង Preview (ភ្ញៀវមិនឃើញ) · ចុចលើផ្នែកក្នុង Preview ឬបើកឧបករណ៍ក្នុង «ព័ត៌មាន» ដើម្បីកែក្បាលពាក្យ";
       box.appendChild(hint);
       if(state.pos && typeof state.pos === "object" && Object.keys(state.pos).length){
         var rb = document.createElement("button"); rb.type = "button"; rb.className = "wes-btn"; rb.textContent = "↺ ត្រឡប់ទីតាំង/ទំហំអត្ថបទទាំងអស់ទៅលំនាំដើម";

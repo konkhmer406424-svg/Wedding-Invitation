@@ -1070,7 +1070,7 @@ function migrateStyle_(s){
     s.secOrder = (Array.isArray(s.secOrder) ? s.secOrder : []).filter((k, i, a) => SK.indexOf(k) >= 0 && a.indexOf(k) === i);
     const st = {}; if(s.secTitles && typeof s.secTitles === "object" && !Array.isArray(s.secTitles)) SK.forEach(k => { const v = s.secTitles[k]; if(!v || typeof v !== "object") return; const o = {}; ["km","en"].forEach(l => { if(typeof v[l] === "string" && v[l].trim()) o[l] = v[l].trim().slice(0, 80); }); if(o.km || o.en) st[k] = o; }); s.secTitles = st;
     s.secOff = (Array.isArray(s.secOff) ? s.secOff : []).filter((k, i, a) => SK.indexOf(k) >= 0 && a.indexOf(k) === i);
-    s.coverOff = !!s.coverOff; s.coverZoom = Math.round(num(s.coverZoom, 100, 300, 100));
+    s.coverOff = !!s.coverOff; s.musicOff = !!s.musicOff; s.coverZoom = Math.round(num(s.coverZoom, 100, 300, 100));
     const pa = {}; if(s.photoAdj && typeof s.photoAdj === "object" && !Array.isArray(s.photoAdj)) Object.keys(s.photoAdj).slice(0, 24).forEach(k => { const v = s.photoAdj[k]; if(!/^\d{1,2}$/.test(k) || !v || typeof v !== "object") return; const z = Math.round(num(v.z, 100, 300, 100)), x = Math.round(num(v.x, 0, 100, 50)), y = Math.round(num(v.y, 0, 100, 50)); if(z !== 100 || x !== 50 || y !== 50) pa[k] = { z, x, y }; }); s.photoAdj = pa; }
   s.videoUrl = (typeof s.videoUrl === "string" && /^https?:\/\//i.test(s.videoUrl.trim())) ? s.videoUrl.trim().slice(0, 500) : "";
   const imgRe = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/;

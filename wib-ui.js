@@ -1742,7 +1742,7 @@ function normalizeImported(raw){
   if(r.kbachFrame === undefined && typeof r.frameStyle === "string") s.kbachFrame = r.frameStyle;
   s.openStyle = r.openStyle === "envelope" ? "rings" : (r.openStyle === "book" ? "heart" : r.openStyle);
   s.coverAlways = !!r.coverAlways;
-  s.wishesOff = !!r.wishesOff;
+  s.wishesOff = !!r.wishesOff; s.musicOff = !!r.musicOff;
   if(typeof r.enLang === "boolean") s.enLang = r.enLang;
   if(typeof r.wishKey === "string") s.wishKey = r.wishKey.slice(0, 40);
   s.nameSplit = r.nameSplit !== false; s.hostsSplit = r.hostsSplit !== false;

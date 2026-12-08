@@ -93,7 +93,7 @@ function coverPreloadLinks_(s){
   return urls.filter((u, i) => u && urls.indexOf(u) === i).map(u => `<link rel="preload" as="image" fetchpriority="high" href="${escapeHtml(u)}">`).join("");
 }
 function buildMusicParts(s){
-  const music = (musicAsset && (musicAsset.dataUrl || musicAsset.url)) ? musicAsset : null;
+  const music = (!s.musicOff && musicAsset && (musicAsset.dataUrl || musicAsset.url)) ? musicAsset : null;
   if(!music && !s.coverAlways) return { css:"", html:"", js:"" };
 
   const key = hasOwn(COVER_STYLES, s.openStyle) ? s.openStyle : "door";
@@ -321,6 +321,7 @@ function buildVideoHtml(v, lang){
 }
 
 // តំណនៅបាតធៀបភ្ញៀវ (LT Media) — កែតំណទាំងពីរនៅទីនេះតែមួយកន្លែង
+const LT_TG_ICON = "data:image/png;base64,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";
 const LT_TELEGRAM_URL = "https://t.me/LTMediakh_bot";
 const LT_INVITE_URL = "https://konkhmer406424-svg.github.io/Wedding-Invitation/";   // ទំព័រ Builder — បើប្តូរឈ្មោះ repo ត្រូវកែត្រង់នេះតាម
 function buildSection(s, t, lang){
@@ -448,7 +449,9 @@ ${calHtml}
 <h2 class="section-title display">${tt("video", L.videoTitle)}</h2>
 <p class="section-sub">${L.videoSub}</p>
 <div class="vid-block">${buildVideoHtml(videoInfo, lang)}</div>
-</div></section>` : "";
+</div></section>` : (isPrev ? `<section data-nav="video"><div class="wrap">
+<h2 class="section-title display">${tt("video", L.videoTitle)}</h2>
+` + `<p class="section-sub" style="opacity:.6">${isKm ? "មិនទាន់មានលីងវិឌីអូ" : "No video link yet"}</p>` + `</div></section>` : "");
   const secVenue     = (isPrev || hasVenue)     ? `<section data-nav="venue"><div class="wrap">
 <h2 class="section-title display">${tt("venue", L.venueTitle)}</h2>
 <div class="venue-card">
@@ -462,7 +465,9 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
 <h2 class="section-title display">${tt("contacts", L.contactsTitle)}</h2>
 <p class="section-sub">${L.contactsSub}</p>
 <div class="contact-grid">${contactsHtml}</div>
-</div></section>` : "";
+</div></section>` : (isPrev ? `<section data-nav="contacts"><div class="wrap">
+<h2 class="section-title display">${tt("contacts", L.contactsTitle)}</h2>
+` + `<p class="section-sub" style="opacity:.6">${isKm ? "មិនទាន់មានលេខទំនាក់ទំនង" : "No contacts yet"}</p>` + `</div></section>` : "");
   // Owner's KHQR (wedding gift): groom's side / bride's side, each shown only when an image was uploaded
   const imgOk = v => typeof v === "string" && /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(v);
   const gifts = [["khqrGroom", L.giftGroom, "groom"], ["khqrBride", L.giftBride, "bride"]].filter(g => imgOk(s[g[0]]));
@@ -472,7 +477,9 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
 <div class="gift-grid">${gifts.map(g => `<div class="gift-card"><p class="gift-who">${g[1]}</p><img class="gift-qr" src="${s[g[0]]}" alt="KHQR">
 <a class="gift-save" href="${s[g[0]]}" download="KHQR-${g[2]}.${/^data:image\/png/.test(s[g[0]]) ? "png" : "jpg"}">${L.giftSave}</a></div>`).join("")}</div>
 <p class="gift-hint">${L.giftHint}</p>
-</div></section>` : "";
+</div></section>` : (isPrev ? `<section data-nav="gift"><div class="wrap">
+<h2 class="section-title display">${tt("gift", L.giftTitle)}</h2>
+` + `<p class="section-sub" style="opacity:.6">${isKm ? "មិនទាន់មានរូប KHQR" : "No KHQR yet"}</p>` + `</div></section>` : "");
   // Colour guide for guests: each part (procession / evening / tent) lists its own colours; empty parts are skipped
   const dressRows = DRESS_CATS.map(cat => {
     const cols = ((s.dressColors && Array.isArray(s.dressColors[cat.key])) ? s.dressColors[cat.key] : []).filter(x => /^#[0-9a-fA-F]{6}$/.test(x)).slice(0, DRESS_MAX);
@@ -483,12 +490,16 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
 <h2 class="section-title display">${tt("dress", L.dressTitle)}</h2>
 <p class="section-sub">${L.dressSub}</p>
 <div class="dress-card">${dressRows}</div>
-</div></section>` : "";
+</div></section>` : (isPrev ? `<section data-nav="dress"><div class="wrap">
+<h2 class="section-title display">${tt("dress", L.dressTitle)}</h2>
+` + `<p class="section-sub" style="opacity:.6">${isKm ? "មិនទាន់បានជ្រើសពណ៌" : "No colours chosen yet"}</p>` + `</div></section>` : "");
   // Gratitude & humble apology: optional, shown only when the owner wrote something (last block before the footer)
   const secThanks    = (thanksNote || "").trim() ? `<section data-nav="thanks"><div class="wrap">
 <h2 class="section-title display">${tt("thanks", L.thanksTitle)}</h2>
 <div class="welcome thanks-note"><p>${escapeHtml(thanksNote)}</p></div>
-</div></section>` : "";
+</div></section>` : (isPrev ? `<section data-nav="thanks"><div class="wrap">
+<h2 class="section-title display">${tt("thanks", L.thanksTitle)}</h2>
+` + `<p class="section-sub" style="opacity:.6">${isKm ? "មិនទាន់មានពាក្យថ្លែងអំណរគុណ" : "No thank-you note yet"}</p>` + `</div></section>` : "");
   // លំដាប់ផ្នែក៖ s.secOrder (ទទេ = លំនាំដើម) · ផ្នែកដែលមិនទាន់មានក្នុងបញ្ជី នៅតាមលំដាប់ដើម
   const secList_ = [["welcome", secWelcome], ["countdown", secCountdown], ["countdown", secCalOnly], ["program", secProgram], ["dress", secDress], ["gallery", secGallery], ["video", secVideo], ["venue", secVenue], ["contacts", secContacts], ["gift", secGift], ["thanks", secThanks]];
   const secOrd_ = Array.isArray(s.secOrder) ? s.secOrder : [];
@@ -507,7 +518,7 @@ ${namesHtml}
 <p class="hero-date">${heroDateHtml}</p>${lyp.post}
 </section>
 ${bodySections}
-<footer><div class="thanks display">${L.thanks}</div><div>${escapeHtml(groom)} ${L.and} ${escapeHtml(bride)}</div><p class="dinv-credit"><span class="dc-t">${isKm ? "💌 ពេញចិត្តធៀបនេះ? ធ្វើដោយ LT Media" : "💌 Love this invitation? Made by LT Media"}</span><span class="dc-l"><a href="${LT_TELEGRAM_URL}" target="_blank" rel="noopener">${isKm ? "✈️ ទាក់ទងតាម Telegram" : "✈️ Contact on Telegram"}</a><a href="${LT_INVITE_URL}" target="_blank" rel="noopener">${isKm ? "🎀 បង្កើតធៀបរបស់អ្នក" : "🎀 Create your invitation"}</a></span></p></footer>
+<footer><div class="thanks display">${L.thanks}</div><div>${escapeHtml(groom)} ${L.and} ${escapeHtml(bride)}</div><p class="dinv-credit"><span class="dc-l"><a href="${LT_TELEGRAM_URL}" target="_blank" rel="noopener">${isKm ? "ទាក់ទងតាម" : "Contact on"} <img class="dc-tg" src="${LT_TG_ICON}" alt="Telegram"></a><a href="${LT_INVITE_URL}" target="_blank" rel="noopener"><img class="dc-logo" src="${LT_INVITE_URL}logo.png" alt="" onerror="this.remove()"> LT Media</a></span></p></footer>
 </section>`;
 }
 
@@ -1296,7 +1307,7 @@ ${typeof KHCAL_CSS === "string" ? KHCAL_CSS : ""}
 footer{text-align:center;padding:30px 24px 36px;color:var(--ink);opacity:.75;font-size:15px;}
 footer .thanks{font-size:22px;color:var(--accent-1);opacity:1;margin-bottom:6px;}
 footer .dinv-credit{margin:22px 0 0;font-size:12.5px;line-height:1.6;opacity:.7;}
-footer .dinv-credit .dc-t{display:block;margin-bottom:6px;}
+footer .dinv-credit .dc-t{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;font-weight:700;}footer .dinv-credit .dc-logo,footer .dinv-credit .dc-tg{width:22px;height:22px;object-fit:contain;vertical-align:middle;}
 footer .dinv-credit .dc-l{display:flex;gap:10px 18px;justify-content:center;flex-wrap:wrap;}
 footer .dinv-credit a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor;padding-bottom:1px;}
 footer .dinv-credit a:hover{opacity:1;color:var(--accent-1);}
