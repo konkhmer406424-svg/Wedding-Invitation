@@ -217,6 +217,34 @@ function buildTextAnimSelect(){
       update();
     });
   buildTextFxSelect();
+  buildFallingFxSelect();
+}
+// ឥទ្ធិពលធ្លាក់ (ផ្កា · ព្រិល · ផ្កាយ …) — ម្ចាស់ធៀបជ្រើសមួយ ហើយភ្ញៀវឃើញតែមួយនោះ (គ្មានប៊ូតុងសម្រាប់ភ្ញៀវ)
+// ប្រអប់ #pickFallFx បើមិនទាន់មានក្នុង index.html នឹងត្រូវបង្កើតដោយចម្លងទម្រង់ពីប្រអប់ «ឥទ្ធិពលអក្សរ» (#pickTextFx)។
+function ensureFallFxGroup_(){
+  if($("pickFallFx")) return true;
+  const src = $("pickTextFx"); if(!src) return false;
+  const g = src.closest(".pick-group"); if(!g || !g.parentNode) return false;
+  const c = g.cloneNode(true);
+  const pk = c.querySelector("#pickTextFx");
+  if(!pk) return false;
+  c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  pk.id = "pickFallFx"; pk.innerHTML = "";
+  let titled = false;
+  Array.prototype.slice.call(c.children).forEach(ch => {
+    if(ch === pk || ch.contains(pk)) return;
+    if(!titled){ ch.textContent = "🌸 ឥទ្ធិពលធ្លាក់ (ភ្ញៀវឃើញតែមួយដែលអ្នកជ្រើស)"; titled = true; }
+    else ch.remove();
+  });
+  g.parentNode.insertBefore(c, g.nextSibling);
+  return true;
+}
+function buildFallingFxSelect(){
+  if(!ensureFallFxGroup_()) return;
+  if(!hasOwn(EFFECTS, state.effect)) state.effect = "none";
+  renderPicker("pickFallFx", Object.keys(EFFECTS).map(k => ({ key:k, title:EFFECTS[k].label,
+    inner: k === "none" ? NONE_ICON : '<span style="font-size:22px;line-height:1;font-style:normal">' + EFFECTS[k].icon + '</span>' })),
+    state.effect, k => { state.effect = k; buildFallingFxSelect(); update(); });
 }
 function buildTextFxSelect(force){
   if(!hasOwn(TEXT_FX_STYLES, state.textFx)) state.textFx = "none";

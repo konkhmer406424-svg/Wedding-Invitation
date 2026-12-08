@@ -320,6 +320,9 @@ function buildVideoHtml(v, lang){
   return iframe + `<a class="video-open" href="${escapeHtml(v.url)}" target="_blank" rel="noopener">▶ ${cap}</a>`;
 }
 
+// តំណនៅបាតធៀបភ្ញៀវ (LT Media) — កែតំណទាំងពីរនៅទីនេះតែមួយកន្លែង
+const LT_TELEGRAM_URL = "https://t.me/LTMediakh_bot";
+const LT_INVITE_URL = "https://konkhmer406424-svg.github.io/Wedding-Invitation/";   // ទំព័រ Builder — បើប្តូរឈ្មោះ repo ត្រូវកែត្រង់នេះតាម
 function buildSection(s, t, lang){
   const L = LABELS[lang];
   const isKm = lang === "km";
@@ -504,7 +507,7 @@ ${namesHtml}
 <p class="hero-date">${heroDateHtml}</p>${lyp.post}
 </section>
 ${bodySections}
-<footer><div class="thanks display">${L.thanks}</div><div>${escapeHtml(groom)} ${L.and} ${escapeHtml(bride)}</div></footer>
+<footer><div class="thanks display">${L.thanks}</div><div>${escapeHtml(groom)} ${L.and} ${escapeHtml(bride)}</div><p class="dinv-credit"><span class="dc-t">${isKm ? "💌 ពេញចិត្តធៀបនេះ? ធ្វើដោយ LT Media" : "💌 Love this invitation? Made by LT Media"}</span><span class="dc-l"><a href="${LT_TELEGRAM_URL}" target="_blank" rel="noopener">${isKm ? "✈️ ទាក់ទងតាម Telegram" : "✈️ Contact on Telegram"}</a><a href="${LT_INVITE_URL}" target="_blank" rel="noopener">${isKm ? "🎀 បង្កើតធៀបរបស់អ្នក" : "🎀 Create your invitation"}</a></span></p></footer>
 </section>`;
 }
 
@@ -1292,22 +1295,22 @@ ${typeof KHCAL_CSS === "string" ? KHCAL_CSS : ""}
 @media(max-width:420px){.countdown{gap:8px;flex-wrap:nowrap;}.cd-unit{width:auto;flex:1 1 0;min-width:0;}.cd-num{font-size:34px;}}
 footer{text-align:center;padding:30px 24px 36px;color:var(--ink);opacity:.75;font-size:15px;}
 footer .thanks{font-size:22px;color:var(--accent-1);opacity:1;margin-bottom:6px;}
+footer .dinv-credit{margin:22px 0 0;font-size:12.5px;line-height:1.6;opacity:.7;}
+footer .dinv-credit .dc-t{display:block;margin-bottom:6px;}
+footer .dinv-credit .dc-l{display:flex;gap:10px 18px;justify-content:center;flex-wrap:wrap;}
+footer .dinv-credit a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor;padding-bottom:1px;}
+footer .dinv-credit a:hover{opacity:1;color:var(--accent-1);}
 .lang-toggle{position:fixed;top:16px;right:16px;z-index:100;display:flex;background:var(--ctl-bg);border:1px solid color-mix(in srgb, var(--border) 55%, transparent);border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.08);}
 .lang-toggle button{border:none;background:none;padding:8px 16px;border-radius:999px;font-size:13px;cursor:pointer;color:var(--ink);font-family:'Kantumruy Pro',sans-serif;font-style:normal;font-weight:600;text-shadow:0 0 3px var(--card),0 0 8px var(--card);}
 .lang-toggle button.active{background:var(--accent-1);color:#fff;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.25);}
 body.guest-mode .lang-toggle{top:62px;}
-.fx-toggle{position:fixed;top:16px;left:16px;z-index:100;display:flex;gap:2px;background:var(--ctl-bg);border:1px solid color-mix(in srgb, var(--border) 55%, transparent);border-radius:999px;padding:4px;box-shadow:0 2px 8px rgba(0,0,0,.08);}
-.fx-toggle button{border:none;background:none;width:32px;height:32px;border-radius:50%;font-size:15px;line-height:1;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center;font-style:normal;}
-.fx-toggle button.active{background:var(--accent-1);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);}
-body.guest-mode .fx-toggle{top:62px;}
-@media(max-width:480px){.hero{padding:40px 18px 30px;}.welcome{padding:22px 20px;}.lang-toggle{top:10px;right:10px;}.lang-toggle button{padding:7px 12px;font-size:12px;}body.guest-mode .lang-toggle{top:56px;}.fx-toggle{top:10px;left:10px;}.fx-toggle button{width:28px;height:28px;font-size:13px;}body.guest-mode .fx-toggle{top:56px;}}
+@media(max-width:480px){.hero{padding:40px 18px 30px;}.welcome{padding:22px 20px;}.lang-toggle{top:10px;right:10px;}.lang-toggle button{padding:7px 12px;font-size:12px;}body.guest-mode .lang-toggle{top:56px;}}
 ${ly ? buildLayoutCss_(ly) : ""}${buildBlockFrameCss_(s)}${mp.css}${buildTextAnimCss(ta)}${buildTextFxCss(s.textFx, ta)}${lbx.css}</style></head><body${bodyClass}>
 ${ly ? buildLayoutLayers_(ly, t) : buildKbachFrameOverlay(s.kbachBg, t, s, "bg") + buildKbachFrameOverlay(s.kbachFrame, t, s, "frame")}
 <div class="lang-toggle"${wibEnOn_(s) ? "" : ' style="display:none"'}>
   <button id="btn-km" class="active" type="button">${LKM.toggleKm}</button>
   <button id="btn-en" type="button">${LEN.toggleEn}</button>
 </div>
-${FALLING_FX_ENABLED ? `<div class="fx-toggle" id="fxToggle">${Object.keys(EFFECTS).map(key => `<button data-fx="${key}" type="button" title="${escapeHtml(EFFECTS[key].label)}">${EFFECTS[key].icon}</button>`).join("")}</div>` : ""}
 ${mp.html}
 ${lbx.html}
 ${kmSection}
@@ -1363,9 +1366,7 @@ document.getElementById("btn-en").addEventListener("click", function(){ setLang(
 
 var fxColor1=${JSON.stringify(t.accent1)};
 var fxColor2=${JSON.stringify(t.accent2)};
-var fxType="none";   // each guest picks their own effect from the toggle on the invitation
-var fxEnabled=${FALLING_FX_ENABLED ? "true" : "false"};
-try{ var savedFx=localStorage.getItem("wib-guest-fx"); if(savedFx && fxEnabled) fxType=savedFx; }catch(e){}
+var fxType=${JSON.stringify(typeof EFFECTS === "object" && Object.prototype.hasOwnProperty.call(EFFECTS, s.effect) ? s.effect : "none")};   // the owner's choice (state.effect) — guests have no toggle
 
 var fxCanvas=null, fxCtx=null, fxParticles=[], fxAnimId=null;
 function fxResize(){ if(fxCanvas){ fxCanvas.width=window.innerWidth; fxCanvas.height=window.innerHeight; } }
@@ -1475,16 +1476,6 @@ function fxStart(type){
   fxLoop();
 }
 
-var fxButtons=document.querySelectorAll("#fxToggle button");
-Array.prototype.forEach.call(fxButtons, function(btn){
-  btn.classList.toggle("active", btn.getAttribute("data-fx")===fxType);
-  btn.addEventListener("click", function(){
-    var type=btn.getAttribute("data-fx");
-    fxStart(type);
-    try{ localStorage.setItem("wib-guest-fx", type); }catch(e){}
-    Array.prototype.forEach.call(fxButtons, function(b){ b.classList.toggle("active", b===btn); });
-  });
-});
 fxStart(fxType);
 ${taJs.defs}
 ${mp.js}

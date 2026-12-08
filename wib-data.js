@@ -112,8 +112,10 @@ const LABELS = {
     toggleKm:"ខ្មែរ", toggleEn:"English" }
 };
 
-// Falling-effect toggle (🌸 ❄️ ✨) for guests. false = hidden and effects never start; set to true to bring it back.
-const FALLING_FX_ENABLED = true;
+// Falling effect: the invitation OWNER picks ONE in the Builder (state.effect, picker "ការទម្លាក់"); guests see only that one.
+// The guest-side toggle buttons (🌸 ❄️ ✨) are removed — FALLING_FX_ENABLED stays false (kept only so older code that reads it still works).
+// To add a new type later: add it to EFFECTS below + add a draw function and a size/speed/count branch in fxStart() in wib-render.js.
+const FALLING_FX_ENABLED = false;
 const EFFECTS = {
   none:{ label:"គ្មាន", icon:"–" },
   petals:{ label:"ផ្កាធ្លាក់", icon:"🌸" },
@@ -866,6 +868,7 @@ const defaultState = {
   blockFrame:"none", blockFrameSize:100, lyColor:"layout", lyOpen:"layout", nameSplit:true, hostsSplit:true,
   textAnim:"fadeup",
   textFx:"none",
+  effect:"none",   // ឥទ្ធិពលធ្លាក់ដែលម្ចាស់ធៀបជ្រើស (none · petals · snow · stars) — ភ្ញៀវឃើញតែមួយនេះ
   pos:{},   // ទីតាំង/ទំហំសេរី: {"groomName:0":{x,y,s}} — x,y = % នៃទទឹងទំព័រ · s = មាត្រដ្ឋាន (wib-edit.js)
   secOrder:[],   // លំដាប់ផ្នែកក្នុងធៀប (ឧ. ["welcome","countdown",…]) — ទទេ = លំនាំដើម (wib-edit.js)
   secTitles:{},  // ក្បាលពាក្យផ្នែកដែលកែ៖ {"program":{km:"…",en:"…"}} — ទទេ = ពាក្យលំនាំដើម
@@ -1012,7 +1015,7 @@ function migrateStyle_(s){
     if(o && !s[f].trim() && !s[m].trim()){ const p = splitParents_(o, km); s[f] = p[0]; s[m] = p[1]; }
     s[old] = "";
   });
-  delete s.effect;   // the falling effect is now chosen by each guest, not by staff
+  if(!Object.prototype.hasOwnProperty.call(EFFECTS, s.effect)) s.effect = "none";   // falling effect chosen by the invitation owner
   if(typeof s.frameStyle === "string" && s.kbachFrame === undefined) s.kbachFrame = s.frameStyle;
   if(s.fontKm === "battambang") s.fontKm = "koulen";          // removed (too thin) -> bold display font
   else if(s.fontKm === "bokor") s.fontKm = "odormeanchey";    // removed (too thin) -> ornamental display font

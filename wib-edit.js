@@ -582,6 +582,9 @@ function wibFlashPreview_(d, key){
     + ".preview-col{position:relative;}"
     + ".wib-ed-chip{position:absolute;left:14px;bottom:14px;z-index:40;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--b-accent,#B8912E);background:var(--b-panel,#fff);color:var(--b-accent,#B8912E);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);}"
     + ".wib-ed-chip.on{background:var(--b-accent,#B8912E);color:var(--b-accent-ink,#fff);}"
+    + ".wib-fs-chip{position:absolute;right:12px;top:calc(var(--mt-h,0px) + 10px);z-index:40;height:38px;padding:0 13px;border-radius:999px;border:1.5px solid var(--b-accent,#B8912E);background:var(--b-panel,#fff);color:var(--b-accent,#B8912E);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);display:none;}"
+    + "@media (max-width:860px){.wib-fs-chip{display:inline-flex;align-items:center;gap:5px;}}"
+    + ".preview-col.expanded .wib-fs-chip{display:none !important;}"
     + ".wib-ed-chip{z-index:42;}"
     + ".wib-ed-sheet{position:fixed;left:0;top:0;width:min(94vw,420px);z-index:60;margin:0;background:var(--b-panel,#fff);color:var(--b-ink,#222);border:1px solid var(--b-line,#ddd);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:12px 14px;max-height:62vh;overflow:auto;}"
     + ".wib-ed-sheet[hidden]{display:none;}"
@@ -654,6 +657,10 @@ function wibFlashPreview_(d, key){
   }
   refreshChip();
   if(prevCol) prevCol.appendChild(chip);
+  var fsChip = document.createElement("button");
+  fsChip.type = "button"; fsChip.className = "wib-fs-chip"; fsChip.textContent = "⛶ ពង្រីក"; fsChip.title = "ពង្រីកពេញអេក្រង់";
+  fsChip.addEventListener("click", function(){ if(window.WIB_EXPAND) window.WIB_EXPAND.open(); });
+  if(prevCol) prevCol.appendChild(fsChip);
   function expanded(){ return !!(prevCol && prevCol.classList.contains("expanded")); }
   document.addEventListener("wib:expand", function(ev){
     if(ev.detail && ev.detail.on){
@@ -716,6 +723,7 @@ function wibFlashPreview_(d, key){
     { k: "font",  ic: "🔤", t: "ពុម្ពអក្សរ",         pick: "pickFontKm", nodes: function(){ return [grp("pickFontKm"), grp("pickFontEn")]; } },
     { k: "anim",  ic: "✨", t: "ចលនាអត្ថបទ",        pick: "pickAnim",   nodes: function(){ return [grp("pickAnim")]; } },
     { k: "tfx",   ic: "🔆", t: "ឥទ្ធិពលអក្សរ",       pick: "pickTextFx", nodes: function(){ return [grp("pickTextFx")]; } },
+    { k: "fall",  ic: "🌸", t: "ឥទ្ធិពលធ្លាក់",       pick: "pickFallFx", nodes: function(){ return [grp("pickFallFx")]; } },
     { k: "cover", ic: "🔓", t: "អេក្រង់បើកធៀប · ត្រា", pick: "pickCover",  nodes: function(){ return [grp("pickCover"), lab("coverAlways"), lab("wishesOn"), $id("sealBtnGroup")]; } },
     { k: "frame", ic: "🖼", t: "ស៊ុម",              pick: "pickKbach",  nodes: function(){ return [grp("pickKbach"), $id("frameFxGroup"), $id("frameCustomBox"), $id("blockFrameGroup")]; } },
     { k: "bg",    ic: "🌄", t: "ផ្ទៃខាងក្រោយ",       pick: "pickKbachBg", nodes: function(){ return [grp("pickKbachBg"), $id("bgCustomBox"), $id("bgBlurGroup")]; } },
@@ -792,6 +800,7 @@ function wibFlashPreview_(d, key){
     font: "ជ្រើសពុម្ពអក្សរខ្មែរ និង English ដាច់ពីគ្នា។",
     anim: "ជ្រើសចលនាអត្ថបទ ពេលបើកធៀប និងពេល Scroll។",
     tfx: "ជ្រើសឥទ្ធិពលអក្សរ លើចំណងជើង និងឈ្មោះ។",
+    fall: "ជ្រើសផ្កា ព្រិល ឬផ្កាយធ្លាក់លើធៀប — ភ្ញៀវឃើញតែមួយដែលអ្នកជ្រើស។",
     cover: "ជ្រើសអេក្រង់បើកធៀប និងត្រា រួចកំណត់ទំហំត្រាតាមគ្រាប់រំកិល។",
     frame: "ជ្រើសស៊ុម ឬ upload រូបស៊ុមផ្ទាល់ខ្លួន។",
     bg: "ជ្រើសផ្ទៃខាងក្រោយ និងកម្រិតព្រិល។",
@@ -807,7 +816,7 @@ function wibFlashPreview_(d, key){
 
   /* ក្រុមក្នុង Dock៖ ចុចក្រុម → បញ្ជីផ្នែករងលេចចេញ (ស្លាកអក្សរច្បាស់) · "guest" = Publish ដាក់ដាច់ដោយឡែក */
   var GROUPS = [
-    { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["color", "font", "anim", "tfx", "cover", "frame", "bg"] },
+    { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["color", "font", "anim", "tfx", "fall", "cover", "frame", "bg"] },
     { g: "info",   ic: "✍️", t: "ព័ត៌មាន",  keys: ["lang", "names", "hero", "eyebrow", "date", "welcome", "parents", "thanks", "program", "venue", "contacts", "dress"] },
     { g: "media",  ic: "📷", t: "មេឌៀ",     keys: ["photo", "music", "video"] },
     { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["secs", "map", "khqr", "backup", "ai"] }
