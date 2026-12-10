@@ -32,6 +32,7 @@
 .preview-col.expanded.exit-show .expand-exit,.preview-col.expanded .expand-exit:hover,.preview-col.expanded .expand-exit:focus-visible{transform:translate(-50%,0);opacity:1;pointer-events:auto}
 @media (hover:none),(pointer:coarse){.preview-col.expanded .expand-exit{transform:translate(-50%,0);opacity:.9;pointer-events:auto;height:36px;padding:0 12px;font-size:13px}}
 </style>
+<link rel="stylesheet" href="neon.css?v=9">
 </head>
 <body>
 
@@ -97,6 +98,7 @@
       <div class="pick-group"><div class="pick-label">អក្សរ English</div><div class="pick-grid" id="pickFontEn"></div></div>
       <div class="pick-group"><div class="pick-label">ចលនាអត្ថបទ (លើ Cover ពេលបើកធៀប + ពេល Scroll)</div><div class="pick-grid" id="pickAnim"></div></div>
       <div class="pick-group"><div class="pick-label">ឥទ្ធិពលអក្សរ (ចំណងជើងផ្នែក + ឈ្មោះកូនកម្លោះ-ក្រមុំ)</div><div class="pick-grid" id="pickTextFx"></div></div>
+      <div class="pick-group"><div class="pick-label">🌸 ឥទ្ធិពលធ្លាក់ (ភ្ញៀវឃើញតែមួយដែលអ្នកជ្រើស)</div><div class="pick-grid" id="pickFallFx"></div></div>
       <div class="pick-group"><div class="pick-label">អេក្រង់បើកធៀប</div><div class="pick-grid" id="pickCover"></div></div>
       <label class="chk-row"><input type="checkbox" id="coverAlways"><span>បង្ហាញអេក្រង់បើកធៀប ទោះមិនមានចម្រៀងក៏ដោយ (បើមានចម្រៀង អេក្រង់នេះបង្ហាញជានិច្ច)</span></label>
       <label class="chk-row"><input type="checkbox" id="wishesOn" checked><span>💌 បើកសារជូនពរ (ភ្ញៀវសរសេរសារជូនពរ និងឆ្លើយឆ្លងគ្នា — Preview បង្ហាញជាឧទាហរណ៍)</span></label>
@@ -458,7 +460,7 @@
     <button class="pay-cancel" id="payCancelBtn" type="button">បោះបង់</button>
   </div>
 </div>
-<script src="wib-data.js?v=44"></script>
+<script src="wib-data.js?v=46"></script>
 <script src="layouts/l1/wib-layout-l1.js?v=2"></script>
 <script src="layouts/l2/wib-layout-l2.js?v=6"></script>
 <script src="layouts/l3/wib-layout-l3.js?v=5"></script>
@@ -469,10 +471,10 @@
 <script src="momentkh.js?v=1"></script>
 <script src="wib-khmercal.js?v=1"></script>
 <script src="wib-wishes.js?v=3"></script>
-<script src="wib-render.js?v=49"></script>
-<script src="wib-edit.js?v=18"></script>
+<script src="wib-render.js?v=52"></script>
+<script src="wib-edit.js?v=20"></script>
 <script src="wib-pickers.js?v=18"></script>
-<script src="wib-ui.js?v=33"></script>
+<script src="wib-ui.js?v=35"></script>
 <script src="wib-translate.js?v=4"></script>
 <script src="wib-ai.js?v=3" defer></script>
 <script>
@@ -504,5 +506,6 @@
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && col.classList.contains("expanded") && !isFs()) closeX(); });
 })();
 </script>
+<script src="neon-color.js?v=2"></script>
 </body>
 </html>

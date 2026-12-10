@@ -873,6 +873,7 @@ const defaultState = {
   secOrder:[],   // លំដាប់ផ្នែកក្នុងធៀប (ឧ. ["welcome","countdown",…]) — ទទេ = លំនាំដើម (wib-edit.js)
   secTitles:{},  // ក្បាលពាក្យផ្នែកដែលកែ៖ {"program":{km:"…",en:"…"}} — ទទេ = ពាក្យលំនាំដើម
   secOff:[],     // ផ្នែកដែលមិនប្រើ (លាក់ពីធៀប) ឧ. ["gallery","video"]
+  blocks:[],   // ប្លុកបន្ថែម៖ [{id,type:"text"|"photo"|"link"|"divider",…}] — បង្ហាញបន្ទាប់ពីផ្នែកអាពាហ៍ពិពាហ៍ (wib-edit.js · ប្លុក)
   coverZoom:100, coverOff:false,   // រូបគម្រប៖ ពង្រីក 100–300% (រំកិលតាម coverFocusX/Y) · coverOff = មិនប្រើរូបគម្រប
   photoAdj:{},   // រូប Pre-wedding ម្តងមួយ៖ {"0":{z:100–300,x:0–100,y:0–100}}
   openStyle:"door",
@@ -1072,6 +1073,34 @@ function migrateStyle_(s){
     s.secOff = (Array.isArray(s.secOff) ? s.secOff : []).filter((k, i, a) => SK.indexOf(k) >= 0 && a.indexOf(k) === i);
     s.coverOff = !!s.coverOff; s.musicOff = !!s.musicOff; s.coverZoom = Math.round(num(s.coverZoom, 100, 300, 100));
     const pa = {}; if(s.photoAdj && typeof s.photoAdj === "object" && !Array.isArray(s.photoAdj)) Object.keys(s.photoAdj).slice(0, 24).forEach(k => { const v = s.photoAdj[k]; if(!/^\d{1,2}$/.test(k) || !v || typeof v !== "object") return; const z = Math.round(num(v.z, 100, 300, 100)), x = Math.round(num(v.x, 0, 100, 50)), y = Math.round(num(v.y, 0, 100, 50)); if(z !== 100 || x !== 50 || y !== 50) pa[k] = { z, x, y }; }); s.photoAdj = pa; }
+  { // ប្លុកបន្ថែម (s.blocks) — ពិនិត្យតម្លៃ៖ ប្រភេទ ពណ៌ ទំហំ URL (http/https ប៉ុណ្ណោះ) · រូប data:image ឬ https
+    const BK_IMG = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/, BK_URL = /^https?:\/\/[^\s"'<>]{1,1500}$/i, BK_ID = /^[A-Za-z0-9_-]{1,24}$/, BK_COL = /^#[0-9a-fA-F]{6}$/;
+    const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+    const seen = {}, out = [];
+    (Array.isArray(s.blocks) ? s.blocks : []).slice(0, 30).forEach((b, i) => {
+      if(!b || typeof b !== "object") return;
+      const type = ["text", "photo", "link", "divider"].indexOf(b.type) >= 0 ? b.type : "";
+      if(!type) return;
+      let id = BK_ID.test(b.id || "") ? b.id : ("b" + i + Date.now().toString(36)); if(seen[id]) id = id.slice(0, 18) + "x" + i; seen[id] = 1;
+      const o = { id, type };
+      if(type === "text"){
+        o.kind = ["heading", "sub", "body"].indexOf(b.kind) >= 0 ? b.kind : "body";
+        o.km = str(b.km, 3000); o.en = str(b.en, 3000);
+        o.align = ["left", "center", "right"].indexOf(b.align) >= 0 ? b.align : "center";
+        const z = Math.round(Number(b.size)); o.size = isFinite(z) ? Math.max(60, Math.min(240, z)) : 100;
+        o.color = BK_COL.test(b.color || "") ? b.color.toLowerCase() : ""; o.bg = BK_COL.test(b.bg || "") ? b.bg.toLowerCase() : "";
+      }else if(type === "photo"){
+        o.urls = (Array.isArray(b.urls) ? b.urls : []).filter(u => typeof u === "string" && (BK_IMG.test(u) || BK_URL.test(u))).slice(0, 8);
+        o.cap = str(b.cap, 300); o.capEn = str(b.capEn, 300);
+      }else if(type === "link"){
+        o.kind = ["video", "map", "link", "file"].indexOf(b.kind) >= 0 ? b.kind : "link";
+        o.url = (typeof b.url === "string" && BK_URL.test(b.url.trim())) ? b.url.trim() : "";
+        o.label = str(b.label, 200); o.labelEn = str(b.labelEn, 200);
+      }
+      out.push(o);
+    });
+    s.blocks = out;
+  }
   s.videoUrl = (typeof s.videoUrl === "string" && /^https?:\/\//i.test(s.videoUrl.trim())) ? s.videoUrl.trim().slice(0, 500) : "";
   const imgRe = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
   if(typeof s.khqrImage === "string" && !s.khqrGroom) s.khqrGroom = s.khqrImage;   // earlier single-KHQR build

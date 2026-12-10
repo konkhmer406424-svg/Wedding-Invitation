@@ -1765,7 +1765,7 @@ function normalizeImported(raw){
   s.khqrBride = bkImg(r.khqrBride);
   s.dressColors = r.dressColors;   // cleaned by migrateStyle_
   s.pos = r.pos;   // cleaned by migrateStyle_ (free position / size of the texts, wib-edit.js)
-  s.secOrder = r.secOrder; s.secTitles = r.secTitles; s.secOff = r.secOff; s.photoAdj = r.photoAdj;   // cleaned by migrateStyle_ (section order + edited headings, wib-edit.js)
+  s.secOrder = r.secOrder; s.secTitles = r.secTitles; s.secOff = r.secOff; s.photoAdj = r.photoAdj; s.blocks = r.blocks;   // cleaned by migrateStyle_ (section order + edited headings, wib-edit.js)
   s.siteSlug = /^[A-Za-z0-9_-]{1,120}$/.test(r.siteSlug || "") ? r.siteSlug : "";
   s.publishedUrl = /^https:\/\/[^\s"'<>]+$/.test(r.publishedUrl || "") ? r.publishedUrl : "";
   s.publishToken = "";   // never taken from a file
