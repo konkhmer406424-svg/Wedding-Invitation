@@ -1,0 +1,119 @@
+:root{--neon:#b45cff;--neon-ink:#16061f}
+:root{--s0:#121218;--s1:#1c1c25;--s2:#101016;--s3:#23232e;--s4:#0c0c11;--ink:#f2f1f7;--sub:#a9a7b8;--line:#32313f;--scheme:dark}
+:root.nl{--s0:#f6f6f9;--s1:#ffffff;--s2:#ffffff;--s3:#eeeef3;--s4:#e7e7ee;--ink:#1c1b22;--sub:#5d5b6b;--line:#d9d8e2;--scheme:light}
+/* Neon Dark theme — ដាក់ក្រោយ style.css (លុបបន្ទាត់ link ចេញ ដើម្បីត្រឡប់ដូចដើម) */
+.panel,.mobile-tabs,.preview-col{--b-bg:var(--s0);--b-panel:var(--s1);--b-ink:var(--ink);--b-text:var(--ink);--b-sub:var(--sub);--b-line:var(--line);--b-accent:var(--neon);--b-accent-ink:var(--neon-ink);color-scheme:var(--scheme)}
+.panel,.mobile-tabs{background:var(--b-bg);color:var(--b-ink)}
+.preview-col{background:var(--s4)}
+.panel .panel-head,.panel .panel-foot,.preview-col .toolbar{background:var(--b-bg);border-color:var(--b-line);color:var(--b-ink)}
+.panel .brand,.mobile-tabs .brand,.panel legend,.panel label,.panel .pick-label,.toolbar-title{color:var(--b-ink)}
+.panel .brand-sub,.panel .photo-hint,.panel .guest-empty-hint{color:var(--b-sub)}
+
+.panel fieldset{background:var(--b-panel);border:1px solid var(--b-line);border-radius:16px}
+
+.panel input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),.panel select,.panel textarea{background:var(--s2);color:var(--b-ink);border:1px solid var(--b-line);border-radius:10px}
+.panel ::placeholder{color:#77758a}
+.panel input:focus,.panel select:focus,.panel textarea:focus{border-color:var(--b-accent);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--neon) 25%,transparent)}
+
+.panel .add-btn,.preview-col .btn-expand,.panel .guide-cta{background:var(--s3);color:var(--b-ink);border:1px solid var(--b-line)}
+.panel .add-btn:hover,.preview-col .btn-expand:hover,.panel .guide-cta:hover{background:color-mix(in srgb,var(--neon) 22%,var(--s1));color:var(--ink);border-color:var(--b-accent)}
+.panel .team-cta{background:linear-gradient(100deg,color-mix(in srgb,var(--neon) 32%,var(--s2)),var(--s3));color:var(--ink);border:1px solid color-mix(in srgb,var(--neon) 60%,var(--s3))}
+
+/* tabs ស្ទីល Sidebar v2: បន្ទាត់ neon បង្ហាញកន្លែងកំពុងនៅ */
+.panel .panel-tabs,.mobile-tabs .mt-row{background:var(--s2);border-color:var(--b-line)}
+.panel .ptab,.mobile-tabs .mt-row button{background:transparent;color:var(--b-sub);border-color:transparent}
+.panel .ptab small{color:inherit}
+.panel .ptab.active,.mobile-tabs .mt-row button.active{background:color-mix(in srgb,var(--neon) 22%,var(--s1));color:var(--ink);box-shadow:inset 0 -3px 0 var(--b-accent),0 4px 16px color-mix(in srgb,var(--neon) 25%,transparent)}
+.panel button:focus-visible,.mobile-tabs button:focus-visible{outline:2px solid var(--b-accent);outline-offset:2px}
+
+/* កែប្រអប់ដែល style.css កំណត់ពណ៌ភ្លឺផ្ទាល់ */
+.panel .en-switch-wrap{background:var(--s3)}
+.panel .en-sw-txt b{color:var(--b-ink)}
+.panel .en-sw-ico{background:var(--s2);border-color:var(--b-line)}
+.panel .en-ai-btn{background:var(--s2);color:var(--b-ink)}
+.panel .en-ai-btn:hover{background:color-mix(in srgb,var(--neon) 22%,var(--s1))}
+.panel .export-reminder{background:#332a14;color:#f5dfa8}
+.panel .export-reminder b,.panel .export-reminder .er-dismiss{color:#ffe39a}
+.panel .export-reminder.done{background:#183021;color:#bfe6c5}
+
+/* tabs លើទូរស័ព្ទ (style.css ប្រើ #id ដូច្នេះត្រូវសរសេរជាន់ដោយ #id) */
+.mobile-tabs #tabEdit,.mobile-tabs #tabPreview{background:var(--s1);color:var(--b-sub);border-color:var(--b-line)}
+.mobile-tabs #tabEdit.active,.mobile-tabs #tabPreview.active{background:color-mix(in srgb,var(--neon) 22%,var(--s1));color:var(--ink);border-color:var(--b-accent);box-shadow:inset 0 -3px 0 var(--b-accent),0 4px 16px color-mix(in srgb,var(--neon) 25%,transparent)}
+
+/* ===== Payment: neumorphic 3D (រូប 1) ===== */
+.pay-modal{--b-bg:#e0e5ec;--b-panel:#e0e5ec;--b-ink:#252b38;--b-text:#252b38;--b-sub:#4c566a;--b-line:#cdd4df;--b-accent:#3d4a66;--b-accent-ink:#fff;background:#e0e5ec;color:var(--b-ink);border-radius:22px;box-shadow:10px 10px 24px #0006,-6px -6px 18px #ffffff40;max-height:92vh;overflow-y:auto}
+.pay-modal .add-btn,.pay-modal .pay-retry,.pay-modal .pay-cancel{background:#e0e5ec!important;color:var(--b-ink)!important;border:0!important;border-radius:20px;box-shadow:5px 5px 10px #a3b1c6,-5px -5px 10px #fff}
+.pay-modal button:active{box-shadow:inset 4px 4px 8px #a3b1c6,inset -4px -4px 8px #fff}
+.pay-modal button:focus-visible{outline:2px solid var(--b-accent);outline-offset:2px}
+
+/* ===== Verify code: glassy (រូប 4) ===== */
+.pay-modal:has(.code-entry.show){--b-ink:#f1fbff;--b-sub:#a9c4d1;--b-accent:#35c8f5;background:linear-gradient(145deg,#173a4cf2,#08131bf2);border:1px solid #7fdcff55;box-shadow:0 0 40px #19b8ee40,inset 0 1px 0 #ffffff30}
+.pay-modal .code-entry{text-align:center}
+.pay-modal .code-entry input{background:#ffffff12;color:#fff;border:1px solid #7fdcff66;border-radius:14px;padding:14px 6px;margin-bottom:12px;font:700 22px monospace;letter-spacing:.28em;text-align:center;text-transform:uppercase}
+.pay-modal .code-entry input:focus{outline:0;border-color:#35c8f5;box-shadow:0 0 0 3px #35c8f540,0 0 18px #35c8f566}
+.pay-modal .code-entry .code-submit{background:linear-gradient(90deg,#1bb5ea,#4fd8ff);color:#04202b;border-radius:12px;box-shadow:0 0 18px #35c8f580}
+.pay-modal:has(.code-entry.show) .pay-cancel{background:#ffffff10!important;color:#cfe9f5!important;box-shadow:none}
+
+/* ===== Menu bar: glass + neon (រូប 2 & 3) ===== */
+.panel .panel-tabs{position:static;grid-template-columns:1fr;gap:4px;margin:0 0 16px;padding:10px;border:1px solid #ffffff26;border-radius:18px;background:linear-gradient(160deg,color-mix(in srgb,var(--neon) 18%,transparent),#ffffff0a 55%,color-mix(in srgb,var(--neon) 10%,transparent));box-shadow:inset 0 1px 0 #ffffff26,0 10px 28px #0006}
+.panel .ptab{flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 14px;border:0;border-radius:12px}
+.panel .ptab small{margin-left:auto}
+.panel .ptab:hover{background:#ffffff14;color:var(--ink)}
+.panel .ptab.active{background:linear-gradient(90deg,color-mix(in srgb,var(--neon) 33%,transparent),color-mix(in srgb,var(--neon) 6%,transparent));color:var(--ink);box-shadow:inset 3px 0 0 var(--neon),0 0 18px color-mix(in srgb,var(--neon) 20%,transparent)}
+
+/* ===== ផ្ទាំង QR: លាក់តម្លៃស្ទួន និងបង្រួម ===== */
+.pay-modal:has(#payQrSection[style*="block"] img) #payAmount{display:none}
+.pay-modal{max-width:280px;padding:16px 16px 12px}
+.pay-modal h3{margin-bottom:10px;font-size:14px}
+.pay-modal .pay-qr-wrap{padding:6px;margin-bottom:8px;min-height:0}
+.pay-modal .pay-qr-wrap img{max-height:46vh;width:auto;margin:0 auto}
+.pay-modal .pay-status{margin-bottom:6px;font-size:12px}
+.pay-modal .pay-link{margin:0 0 8px}
+.pay-modal .pay-cancel{padding:8px}
+
+/* ===== អូស mouse ពីលើ: icon និងជួររីកធំ (កុំព្យូទ័រ) ===== */
+@media (hover:hover){
+  html body .wib-dock .wib-dk,html body .wib-fly .wib-fi,html body .wib-fi .fi-ic,html body .wib-fi .fi-tx{transition:scale .16s ease,background-color .16s}
+  html body .wib-fi .fi-ic,html body .wib-fi .fi-tx{display:inline-block;transform-origin:left center}
+  html body .wib-dock .wib-dk:hover{scale:1.18;position:relative;z-index:2}
+  html body .wib-fly .wib-fi:hover{scale:1.03}
+  html body .wib-fly .wib-fi:hover .fi-ic{scale:1.35}
+  html body .wib-fly .wib-fi:hover .fi-tx{scale:1.08}
+}
+@media (prefers-reduced-motion:reduce){html body .wib-dock .wib-dk,html body .wib-fi,html body .wib-fi span{transition:none!important}}
+
+/* ពណ៌ដូចគ្នាសម្រាប់ប៊ូតុង icon និង menu អណ្តែត */
+html body .wib-dock,html body .wib-fly,html body .wib-win,html body .wib-ed-sheet{--b-bg:var(--s0);--b-panel:var(--s1);--b-ink:var(--ink);--b-sub:var(--sub);--b-line:var(--line);--b-accent:var(--neon);--b-accent-ink:var(--neon-ink)}
+
+/* ===== ប៊ូតុងរើសពណ៌ ===== */
+.nc{position:fixed;left:68px;bottom:14px;z-index:140}
+.nc button,.nc input{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #fff;cursor:pointer;box-shadow:0 2px 8px #0006}
+.nc>button{background:var(--s1);font-size:17px}
+.nc div{position:absolute;bottom:44px;left:0;display:grid;grid-template-columns:repeat(4,34px);gap:8px;padding:10px;background:var(--s1);border:1px solid var(--line);border-radius:14px}
+.nc div[hidden]{display:none}
+.nc input{background:none;overflow:hidden}
+
+:root.nl .panel .panel-tabs{border-color:var(--line);box-shadow:0 6px 18px #0001}
+:root.nl .panel .export-reminder{background:#fff8e6;color:#5a4300}
+:root.nl .panel .export-reminder b,:root.nl .panel .export-reminder .er-dismiss{color:#7a5200}
+:root.nl .panel .export-reminder.done{background:#eef8ef;color:#1f5a25}
+.nc div .nc-mode{grid-column:span 2;width:auto;border-radius:10px;border:1px solid #888;font:700 13px inherit;background:#fff;color:#111}
+.nc div .nc-mode+.nc-mode{background:#111;color:#fff}
+
+/* ===== Payment + លេខកូដ ប្ដូរតាមប៊ូតុង 🎨 ===== */
+:root{--nm:#23232e;--nm-lo:#121218;--nm-hi:#343443}
+:root.nl{--nm:#e0e5ec;--nm-lo:#a3b1c6;--nm-hi:#ffffff}
+html .pay-modal{--b-bg:var(--nm);--b-panel:var(--nm);--b-ink:var(--ink);--b-text:var(--ink);--b-sub:var(--sub);--b-line:var(--line);--b-accent:var(--neon);--b-accent-ink:var(--neon-ink);background:var(--nm);border:2px solid var(--neon);color-scheme:var(--scheme)}
+html .pay-modal .add-btn,html .pay-modal .pay-retry,html .pay-modal .pay-cancel{background:var(--nm)!important;box-shadow:5px 5px 10px var(--nm-lo),-5px -5px 10px var(--nm-hi)}
+html .pay-modal #choiceGenerateQrBtn,html .pay-modal .pay-retry{background:var(--neon)!important;color:var(--neon-ink)!important}
+html .pay-modal button:active{box-shadow:inset 3px 3px 8px #0004}
+html .pay-modal:has(.code-entry.show){--b-ink:var(--ink);--b-sub:var(--sub);--b-accent:var(--neon);background:linear-gradient(145deg,color-mix(in srgb,var(--neon) 24%,var(--s1)),var(--s0));border:1px solid color-mix(in srgb,var(--neon) 55%,transparent);box-shadow:0 0 40px color-mix(in srgb,var(--neon) 30%,transparent)}
+html .pay-modal .code-entry input{background:var(--s2);color:var(--ink);border-color:color-mix(in srgb,var(--neon) 50%,transparent)}
+html .pay-modal .code-entry input:focus{border-color:var(--neon);box-shadow:0 0 0 3px color-mix(in srgb,var(--neon) 30%,transparent)}
+html .pay-modal .code-entry .code-submit{background:var(--neon);color:var(--neon-ink);box-shadow:0 0 18px color-mix(in srgb,var(--neon) 45%,transparent)}
+html .pay-modal:has(.code-entry.show) .pay-cancel{background:var(--s3)!important;color:var(--ink)!important;box-shadow:none}
+
+/* ===== 🎨 នៅក្រោមប៊ូតុង ✏️ (រុញ ✏️ និង dock ឡើងលើ) ===== */
+html body .wib-ed-chip{bottom:62px}
+html body .wib-dock{bottom:112px;max-height:calc(100vh - 124px)}
+html body .nc{left:17px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
