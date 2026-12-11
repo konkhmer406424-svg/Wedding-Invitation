@@ -707,8 +707,8 @@ function hashString(str){
 function slugifyProject(){
   let g = asciiSafe(state.groomNameEn || state.groomName);
   let b = asciiSafe(state.brideNameEn || state.brideName);
-  if(!g) g = "groom";
-  if(!b) b = "bride";
+  if(!g) g = state.eventMode ? "event" : "groom";
+  if(!b && !state.eventMode) b = "bride";
   const d = (state.eventDate || "").trim().replace(/[^\w-]+/g, "");
   const slug = [g, b, d].filter(Boolean).join("-").toLowerCase();
   return slug || "wedding";
@@ -1047,7 +1047,7 @@ async function createTrialLink(){
     return;
   }
   if(!(state.groomName || state.brideName || state.groomNameEn || state.brideNameEn)){
-    statusEl.textContent = "សូមបំពេញឈ្មោះកូនកម្លោះ/កូនក្រមុំជាមុន";
+    statusEl.textContent = state.eventMode ? "សូមបំពេញឈ្មោះព្រឹត្តិការណ៍ជាមុន" : "សូមបំពេញឈ្មោះកូនកម្លោះ/កូនក្រមុំជាមុន";
     return;
   }
   trialBusy_ = true; btn.disabled = true;
@@ -1235,6 +1235,11 @@ function weddingFingerprintParams_(){
 }
 
 async function startPayment(){
+  // server ទទួលថ្ងៃទទេ ដូច្នេះត្រូវទាមទារនៅទីនេះ
+  if(state.eventMode && (!String(state.groomName || "").trim() || !String(state.eventDate || "").trim())){
+    alert("សូមបំពេញឈ្មោះព្រឹត្តិការណ៍ (ប្រអប់ខ្មែរ) និងថ្ងៃកម្មវិធី មុនពេលបង់ប្រាក់");
+    return;
+  }
   if(!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf("REPLACE_WITH") === 0){
     $("genFilesStatus").textContent = "កំហុសការកំណត់៖ សូមដាក់ APPS_SCRIPT_URL ក្នុងកូដសិន (មើលកំណត់ចំណាំក្នុងឯកសារ .gs)";
     return;
@@ -1684,8 +1689,8 @@ function applyPreset(id){
   if(!p) return;
   Object.assign(state, JSON.parse(JSON.stringify(p.design)));   // full design set, cloned (galleryArts etc.) so the preset itself is never modified
   const fill = (k, v) => { if(!String(state[k] || "").trim()) state[k] = v; };
-  fill("groomName", SAMPLE_NAMES.km[0]); fill("brideName", SAMPLE_NAMES.km[1]);
-  fill("groomNameEn", SAMPLE_NAMES.en[0]); fill("brideNameEn", SAMPLE_NAMES.en[1]);
+  if(!state.eventMode){ fill("groomName", SAMPLE_NAMES.km[0]); fill("brideName", SAMPLE_NAMES.km[1]);
+  fill("groomNameEn", SAMPLE_NAMES.en[0]); fill("brideNameEn", SAMPLE_NAMES.en[1]); }
   fill("eyebrow", TEMPLATES.eyebrow.km[p.tpl]); fill("eyebrowEn", TEMPLATES.eyebrow.en[p.tpl]);
   fill("welcomeText", TEMPLATES.welcomeText.km[p.tpl]); fill("welcomeTextEn", TEMPLATES.welcomeText.en[p.tpl]);
   fill("host1F", "ឪពុកកូនកម្លោះ"); fill("host1M", "ម្តាយកូនកម្លោះ"); fill("host2F", "ឪពុកកូនក្រមុំ"); fill("host2M", "ម្តាយកូនក្រមុំ");
@@ -1765,7 +1770,7 @@ function normalizeImported(raw){
   s.khqrBride = bkImg(r.khqrBride);
   s.dressColors = r.dressColors;   // cleaned by migrateStyle_
   s.pos = r.pos;   // cleaned by migrateStyle_ (free position / size of the texts, wib-edit.js)
-  s.secOrder = r.secOrder; s.secTitles = r.secTitles; s.secOff = r.secOff; s.photoAdj = r.photoAdj; s.blocks = r.blocks;   // cleaned by migrateStyle_ (section order + edited headings, wib-edit.js)
+  s.secOrder = r.secOrder; s.secTitles = r.secTitles; s.secOff = r.secOff; s.photoAdj = r.photoAdj; s.blocks = r.blocks; s.eventMode = r.eventMode; s.secSubs = r.secSubs; s.est = r.est;   // cleaned by migrateStyle_ (section order + edited headings, wib-edit.js)
   s.siteSlug = /^[A-Za-z0-9_-]{1,120}$/.test(r.siteSlug || "") ? r.siteSlug : "";
   s.publishedUrl = /^https:\/\/[^\s"'<>]+$/.test(r.publishedUrl || "") ? r.publishedUrl : "";
   s.publishToken = "";   // never taken from a file

@@ -431,7 +431,7 @@ function buildSection(s, t, lang){
   const eyebrow = isKm ? s.eyebrow : (s.eyebrowEn || s.eyebrow);
   const welcome = isKm ? s.welcomeText : (s.welcomeTextEn || s.welcomeText);
   const thanksNote = isKm ? s.thanksText : (s.thanksTextEn || s.thanksText);
-  const hp = (a, b) => String(isKm ? (s[a] || "") : (s[b] || s[a] || "")).trim();   // one parent (English falls back to the Khmer text when empty)
+  const hp = (a, b) => s.eventMode ? "" : String(isKm ? (s[a] || "") : (s[b] || s[a] || "")).trim();   // one parent (English falls back to the Khmer text when empty)
   const host1F = hp("host1F", "host1FEn"), host1M = hp("host1M", "host1MEn"), host2F = hp("host2F", "host2FEn"), host2M = hp("host2M", "host2MEn");
   const host1 = [host1F, host1M].filter(Boolean).join(" " + L.and + " ");   // one family on one line (only used when the two blocks are turned off)
   const host2 = [host2F, host2M].filter(Boolean).join(" " + L.and + " ");
@@ -518,6 +518,7 @@ function buildSection(s, t, lang){
   const heroTitleTxt = (typeof lyHeroTitleText_ === "function") ? lyHeroTitleText_(s, lang) : String(isKm ? (s.heroTitle || "") : (s.heroTitleEn || s.heroTitle || "")).trim();
   const heroTitleHtml = heroTitleTxt ? `<h2 class="section-title display hero-title">${escapeHtml(heroTitleTxt)}</h2>` : "";
   const secTitles_ = (s.secTitles && typeof s.secTitles === "object") ? s.secTitles : {};   // ក្បាលពាក្យផ្នែកដែលកែ (wib-edit.js)
+  const sb = (k, d) => { const o = (s.secSubs || {})[k]; const v = (o && typeof o[lang] === "string") ? o[lang].trim() : ""; return v ? escapeHtml(v) : d; };
   const tt = (k, d) => { const o = secTitles_[k]; const v = (o && typeof o[lang] === "string") ? o[lang].trim() : ""; return v ? escapeHtml(v) : d; };
   const secWelcome   = (!topHosts && (isPrev || hasWelcome))   ? `<section data-nav="welcome"><div class="wrap"><div class="welcome">
 <p>${escapeHtml(welcome)}</p>
@@ -525,7 +526,7 @@ ${hostsHtml}
 </div></div></section>` : "";
   const secCountdown = (isPrev || hasCountdown) ? `<section data-nav="countdown"><div class="wrap">
 <h2 class="section-title display">${tt("countdown", L.countdownTitle)}</h2>
-<p class="section-sub">${L.countdownSub}</p>
+<p class="section-sub" data-sub="countdown">${sb("countdown", L.countdownSub)}</p>
 ${calHtml}
 <div class="countdown" id="countdown${suf}">
 <div class="cd-unit"><div class="cd-num" id="cd-d${suf}">00</div><div class="cd-label">${L.days}</div></div>
@@ -541,12 +542,12 @@ ${calHtml}
 </div></section>` : "";
   const secGallery   = (isPrev || hasGallery)   ? `<section data-nav="gallery"><div class="wrap">
 <h2 class="section-title display">${tt("gallery", L.galleryTitle)}</h2>
-<p class="section-sub">${L.gallerySub}</p>
+<p class="section-sub" data-sub="gallery">${sb("gallery", L.gallerySub)}</p>
 <div class="${galleryCls}">${galleryOut}</div>
 </div></section>` : "";
   const secVideo     = videoInfo ? `<section data-nav="video"><div class="wrap">
 <h2 class="section-title display">${tt("video", L.videoTitle)}</h2>
-<p class="section-sub">${L.videoSub}</p>
+<p class="section-sub" data-sub="video">${sb("video", L.videoSub)}</p>
 <div class="vid-block">${buildVideoHtml(videoInfo, lang)}</div>
 </div></section>` : (isPrev ? `<section data-nav="video"><div class="wrap">
 <h2 class="section-title display">${tt("video", L.videoTitle)}</h2>
@@ -562,7 +563,7 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
 </div></section>` : "";
   const secContacts  = contactsHtml ? `<section data-nav="contacts"><div class="wrap">
 <h2 class="section-title display">${tt("contacts", L.contactsTitle)}</h2>
-<p class="section-sub">${L.contactsSub}</p>
+<p class="section-sub" data-sub="contacts">${sb("contacts", L.contactsSub)}</p>
 <div class="contact-grid">${contactsHtml}</div>
 </div></section>` : (isPrev ? `<section data-nav="contacts"><div class="wrap">
 <h2 class="section-title display">${tt("contacts", L.contactsTitle)}</h2>
@@ -572,10 +573,10 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
   const gifts = [["khqrGroom", L.giftGroom, "groom"], ["khqrBride", L.giftBride, "bride"]].filter(g => imgOk(s[g[0]]));
   const secGift      = gifts.length ? `<section data-nav="gift"><div class="wrap">
 <h2 class="section-title display">${tt("gift", L.giftTitle)}</h2>
-<p class="section-sub">${L.giftSub}</p>
+<p class="section-sub" data-sub="gift">${sb("gift", L.giftSub)}</p>
 <div class="gift-grid">${gifts.map(g => `<div class="gift-card"><p class="gift-who">${g[1]}</p><img class="gift-qr" src="${s[g[0]]}" alt="KHQR">
 <a class="gift-save" href="${s[g[0]]}" download="KHQR-${g[2]}.${/^data:image\/png/.test(s[g[0]]) ? "png" : "jpg"}">${L.giftSave}</a></div>`).join("")}</div>
-<p class="gift-hint">${L.giftHint}</p>
+<p class="gift-hint" data-sub="giftHint">${sb("giftHint", L.giftHint)}</p>
 </div></section>` : (isPrev ? `<section data-nav="gift"><div class="wrap">
 <h2 class="section-title display">${tt("gift", L.giftTitle)}</h2>
 ` + `<p class="section-sub" style="opacity:.6">${isKm ? "មិនទាន់មានរូប KHQR" : "No KHQR yet"}</p>` + `</div></section>` : "");
@@ -587,7 +588,7 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
   }).join("");
   const secDress     = dressRows ? `<section data-nav="dress"><div class="wrap">
 <h2 class="section-title display">${tt("dress", L.dressTitle)}</h2>
-<p class="section-sub">${L.dressSub}</p>
+<p class="section-sub" data-sub="dress">${sb("dress", L.dressSub)}</p>
 <div class="dress-card">${dressRows}</div>
 </div></section>` : (isPrev ? `<section data-nav="dress"><div class="wrap">
 <h2 class="section-title display">${tt("dress", L.dressTitle)}</h2>
@@ -600,14 +601,16 @@ ${mapPrev.openUrl ? `<a class="map-btn" href="${escapeHtml(mapPrev.openUrl)}" ta
 <h2 class="section-title display">${tt("thanks", L.thanksTitle)}</h2>
 ` + `<p class="section-sub" style="opacity:.6">${isKm ? "មិនទាន់មានពាក្យថ្លែងអំណរគុណ" : "No thank-you note yet"}</p>` + `</div></section>` : "");
   // លំដាប់ផ្នែក៖ s.secOrder (ទទេ = លំនាំដើម) · ផ្នែកដែលមិនទាន់មានក្នុងបញ្ជី នៅតាមលំដាប់ដើម
-  const secList_ = [["welcome", secWelcome], ["countdown", secCountdown], ["countdown", secCalOnly], ["program", secProgram], ["dress", secDress], ["gallery", secGallery], ["video", secVideo], ["venue", secVenue], ["contacts", secContacts], ["thanks", secThanks], ["blocks", ((arr) => arr.length ? `<div class="blk-group">${arr.join("")}</div>` : "")((Array.isArray(s.blocks) ? s.blocks : []).map(b => buildBlockHtml_(b, s, t, lang, isPrev, divider, galleryClass)).filter(Boolean))]];
+  const secList_ = [["welcome", secWelcome], ["countdown", secCountdown], ["countdown", secCalOnly], ["program", secProgram], ["dress", secDress], ["gallery", secGallery], ["video", secVideo], ["venue", secVenue], ["contacts", secContacts], ["thanks", secThanks]].concat((Array.isArray(s.blocks) ? s.blocks : []).map(b => ["blk_" + (b && b.id), buildBlockHtml_(b, s, t, lang, isPrev, divider, galleryClass)]));   // ប្លុកនីមួយៗជាផ្នែកមួយ (key blk_ID) → ប្រើ secOrder/secOff ដូចផ្នែកដទៃ
   const secOrd_ = Array.isArray(s.secOrder) ? s.secOrder : [];
-  const bodySections = secList_.map((x, i) => ({ k: x[0], h: x[1], r: (secOrd_.indexOf(x[0]) < 0 ? 999 : secOrd_.indexOf(x[0])), i })).filter(x => x.h && secOff_.indexOf(x.k) < 0).sort((a, b) => (a.r - b.r) || (a.i - b.i)).map(x => x.h).join(divider);
+  const bodySections = secList_.map((x, i) => ({ k: x[0], h: x[1], r: (secOrd_.indexOf(x[0]) < 0 ? 999 : secOrd_.indexOf(x[0])), i })).filter(x => x.h && secOff_.indexOf(x.k) < 0).sort((a, b) => (a.r - b.r) || (a.i - b.i)).reduce((acc, x, i, arr) => acc + ((i && !(x.k.indexOf("blk_") === 0 && arr[i - 1].k.indexOf("blk_") === 0)) ? divider : "") + x.h, "");   // គ្មានខណ្ឌស្វ័យប្រវត្តិរវាងប្លុកជាប់គ្នា (ប្រើប្លុក ❖ ខណ្ឌ ដោយខ្លួនឯង)
 
   // the two names are two elements, so each gets the text effect on its own, and the bride's is drawn with the accent colours swapped (see .names-b)
   const namesHtml = (s.nameSplit !== false && String(groom || "").trim() && String(bride || "").trim())
     ? `<h1 class="names-wrap"><span class="names display names-g">${escapeHtml(groom)}</span><span class="amp">${escapeHtml(L.and)}</span><span class="names display names-b">${escapeHtml(bride)}</span></h1>`
-    : `<h1 class="names display">${escapeHtml(groom)}<span class="amp">${escapeHtml(L.and)}</span>${escapeHtml(bride)}</h1>`;
+    : (String(bride || "").trim()
+      ? `<h1 class="names display">${escapeHtml(groom)}<span class="amp">${escapeHtml(L.and)}</span>${escapeHtml(bride)}</h1>`
+      : `<h1 class="names display">${escapeHtml(groom)}</h1>`);   // ឈ្មោះតែមួយ (កម្មវិធីផ្សេង) — គ្មាន «និង» ហូរចុង
   const lyp = lyHeroParts_(s, lang, { rawCover, artUrls: galleryArtUrls(s) });
   return `<section id="section${suf}" class="lang-section lang-${lang}" style="display:${isKm ? "block" : "none"}">
 <p class="guest-line" id="guestLine${suf}"${guestLineAttrs}>${escapeHtml(guestLineText)}</p>
@@ -617,7 +620,7 @@ ${namesHtml}
 <p class="hero-date">${heroDateHtml}</p>${lyp.post}
 </section>
 ${bodySections}
-<footer><div class="thanks display">${L.thanks}</div><div>${escapeHtml(groom)} ${L.and} ${escapeHtml(bride)}</div><p class="dinv-credit"><span class="dc-l"><a href="${LT_TELEGRAM_URL}" target="_blank" rel="noopener">${isKm ? "ទាក់ទងតាម" : "Contact on"} <img class="dc-tg" src="${LT_TG_ICON}" alt="Telegram"></a><a href="${LT_INVITE_URL}" target="_blank" rel="noopener"><img class="dc-logo" src="${LT_INVITE_URL}logo.png" alt="" onerror="this.remove()"> LT Media</a></span></p></footer>
+<footer><div class="thanks display" data-sub="footThanks">${sb("footThanks", L.thanks)}</div><div data-foot="1">${[groom, bride].filter(x => String(x || "").trim()).map(x => escapeHtml(x)).join(" " + L.and + " ")}</div><p class="dinv-credit"><span class="dc-l"><a href="${LT_TELEGRAM_URL}" target="_blank" rel="noopener">${isKm ? "ទាក់ទងតាម" : "Contact on"} <img class="dc-tg" src="${LT_TG_ICON}" alt="Telegram"></a><a href="${LT_INVITE_URL}" target="_blank" rel="noopener"><img class="dc-logo" src="${LT_INVITE_URL}logo.png" alt="" onerror="this.remove()"> LT Media</a></span></p></footer>
 </section>`;
 }
 

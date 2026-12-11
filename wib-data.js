@@ -873,6 +873,7 @@ const defaultState = {
   secOrder:[],   // លំដាប់ផ្នែកក្នុងធៀប (ឧ. ["welcome","countdown",…]) — ទទេ = លំនាំដើម (wib-edit.js)
   secTitles:{},  // ក្បាលពាក្យផ្នែកដែលកែ៖ {"program":{km:"…",en:"…"}} — ទទេ = ពាក្យលំនាំដើម
   secOff:[],     // ផ្នែកដែលមិនប្រើ (លាក់ពីធៀប) ឧ. ["gallery","video"]
+  eventMode:false,   // true = កម្មវិធីផ្សេង (មិនមែនអាពាហ៍ពិពាហ៍)៖ groomName = ឈ្មោះព្រឹត្តិការណ៍, brideName ទទេ, លាក់ឪពុកម្តាយ
   blocks:[],   // ប្លុកបន្ថែម៖ [{id,type:"text"|"photo"|"link"|"divider",…}] — បង្ហាញបន្ទាប់ពីផ្នែកអាពាហ៍ពិពាហ៍ (wib-edit.js · ប្លុក)
   coverZoom:100, coverOff:false,   // រូបគម្រប៖ ពង្រីក 100–300% (រំកិលតាម coverFocusX/Y) · coverOff = មិនប្រើរូបគម្រប
   photoAdj:{},   // រូប Pre-wedding ម្តងមួយ៖ {"0":{z:100–300,x:0–100,y:0–100}}
@@ -1007,6 +1008,17 @@ function splitParents_(txt, km){
   const m = re.exec(t);
   return m ? [m[1].trim(), m[2].trim()] : [t, ""];
 }
+/* កម្មវិធីផ្សេង៖ brideName ត្រូវទទេ (ទុកតម្លៃចាស់ក្នុង brideStash ដើម្បីដាក់វិញពេលបិទ) */
+function eventNames_(s){
+  ["brideName", "brideNameEn"].forEach(k => {
+    if(s.eventMode){
+      if(s[k]){ s.brideStash = Object.assign({}, s.brideStash, { [k]: s[k] }); s[k] = ""; }
+    }else if(s.brideStash && s.brideStash[k]){
+      if(!s[k]) s[k] = s.brideStash[k];
+      delete s.brideStash[k];
+    }
+  });
+}
 function migrateStyle_(s){
   if(!s || typeof s !== "object") return s;
   // parents: father / mother in their own inputs (see splitParents_)
@@ -1068,10 +1080,10 @@ function migrateStyle_(s){
   s.venueCoords = (typeof s.venueCoords === "string") ? s.venueCoords.slice(0, 80) : "";
   { const po = {}; if(s.pos && typeof s.pos === "object" && !Array.isArray(s.pos)) Object.keys(s.pos).slice(0, 60).forEach(k => { const v = s.pos[k]; if(!/^[A-Za-z]{2,20}:\d{1,2}$/.test(k) || !v || typeof v !== "object") return; const x = Math.max(-100, Math.min(100, Math.round((Number(v.x) || 0) * 10) / 10)), y = Math.max(-100, Math.min(100, Math.round((Number(v.y) || 0) * 10) / 10)), sc = Math.max(0.3, Math.min(4, Math.round((Number(v.s) || 1) * 100) / 100)); if(x || y || sc !== 1) po[k] = { x, y, s: sc }; }); s.pos = po; }
   { const SK = ["welcome","countdown","program","dress","gallery","video","venue","contacts","gift","thanks"];
-    s.secOrder = (Array.isArray(s.secOrder) ? s.secOrder : []).filter((k, i, a) => SK.indexOf(k) >= 0 && a.indexOf(k) === i);
+    s.secOrder = (Array.isArray(s.secOrder) ? s.secOrder : []).filter((k, i, a) => (SK.indexOf(k) >= 0 || /^blk_[A-Za-z0-9_-]{1,24}$/.test(k)) && a.indexOf(k) === i);
     const st = {}; if(s.secTitles && typeof s.secTitles === "object" && !Array.isArray(s.secTitles)) SK.forEach(k => { const v = s.secTitles[k]; if(!v || typeof v !== "object") return; const o = {}; ["km","en"].forEach(l => { if(typeof v[l] === "string" && v[l].trim()) o[l] = v[l].trim().slice(0, 80); }); if(o.km || o.en) st[k] = o; }); s.secTitles = st;
-    s.secOff = (Array.isArray(s.secOff) ? s.secOff : []).filter((k, i, a) => SK.indexOf(k) >= 0 && a.indexOf(k) === i);
-    s.coverOff = !!s.coverOff; s.musicOff = !!s.musicOff; s.coverZoom = Math.round(num(s.coverZoom, 100, 300, 100));
+    s.secOff = (Array.isArray(s.secOff) ? s.secOff : []).filter((k, i, a) => (SK.indexOf(k) >= 0 || /^blk_[A-Za-z0-9_-]{1,24}$/.test(k)) && a.indexOf(k) === i);
+    s.coverOff = !!s.coverOff; s.eventMode = !!s.eventMode; eventNames_(s); s.musicOff = !!s.musicOff; s.coverZoom = Math.round(num(s.coverZoom, 100, 300, 100));
     const pa = {}; if(s.photoAdj && typeof s.photoAdj === "object" && !Array.isArray(s.photoAdj)) Object.keys(s.photoAdj).slice(0, 24).forEach(k => { const v = s.photoAdj[k]; if(!/^\d{1,2}$/.test(k) || !v || typeof v !== "object") return; const z = Math.round(num(v.z, 100, 300, 100)), x = Math.round(num(v.x, 0, 100, 50)), y = Math.round(num(v.y, 0, 100, 50)); if(z !== 100 || x !== 50 || y !== 50) pa[k] = { z, x, y }; }); s.photoAdj = pa; }
   { // ប្លុកបន្ថែម (s.blocks) — ពិនិត្យតម្លៃ៖ ប្រភេទ ពណ៌ ទំហំ URL (http/https ប៉ុណ្ណោះ) · រូប data:image ឬ https
     const BK_IMG = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/, BK_URL = /^https?:\/\/[^\s"'<>]{1,1500}$/i, BK_ID = /^[A-Za-z0-9_-]{1,24}$/, BK_COL = /^#[0-9a-fA-F]{6}$/;
@@ -1106,6 +1118,9 @@ function migrateStyle_(s){
       out.push(o);
     });
     s.blocks = out;
+    const bkKeys_ = {}; out.forEach(b => { bkKeys_["blk_" + b.id] = 1; });
+    const keepK_ = k => k.indexOf("blk_") !== 0 || bkKeys_[k];
+    s.secOrder = s.secOrder.filter(keepK_); s.secOff = s.secOff.filter(keepK_);
   }
   s.videoUrl = (typeof s.videoUrl === "string" && /^https?:\/\//i.test(s.videoUrl.trim())) ? s.videoUrl.trim().slice(0, 500) : "";
   const imgRe = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/=]+$/;

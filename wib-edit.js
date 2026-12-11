@@ -13,6 +13,7 @@ try{ if(localStorage.getItem("wib-edit-on") === "0") WIB_ED.on = false; }catch(e
 
 /* តួនាទីធាតុដែលអាចចុច/រំកិល៖ [role, CSS selector] — ប្រើរួមគ្នាទាំង Preview និងទំព័រ Publish */
 var WIB_ROLES_ = [
+  ["secSub", ".section-sub[data-sub]"],
   ["namesBoth", ".hero h1.names:not(.names-g):not(.names-b)"],
   ["groomName", ".hero .names-g"],
   ["brideName", ".hero .names-b"],
@@ -507,12 +508,27 @@ function wibEditHtml_(s){
 /* គូរ Preview ឡើងវិញ ហើយរក្សាទីតាំង scroll
    មិនបន្ទោះ/ញាក់៖ Preview ចាស់នៅបង្ហាញដដែល ខណៈ Preview ថ្មីត្រូវបានគូរ (លាក់ ពីលើកន្លែងដដែល)
    រួចរាល់ហើយ (រូប + ពុម្ពអក្សរ + scroll) ទើបជំនួសភ្លាមៗ — គ្មានផ្ទាំងសទទេ ហើយក៏គ្មានស៊ុមបៃតង «✓ បានកែ» ទៀតទេ */
+var wibKeepY_ = 0;
+function wibJump_(w, y){
+  try{ w.document.documentElement.style.scrollBehavior = "auto"; wibJump_(w, y); }catch(e){}
+}
+setInterval(function(){
+  var f = document.getElementById("frame");
+  if(!f || !f.offsetHeight) return;
+  try{
+    if(f.wibPend != null){ wibJump_(f.contentWindow, f.wibPend); f.wibPend = null; return; }
+    var d = f.contentDocument;
+    if(d && d.readyState === "complete" && !d.getElementById("openCover")) wibKeepY_ = f.contentWindow.pageYOffset;
+  }catch(e){}
+}, 200);
 function wibSetPreview_(html){
   var f = document.getElementById("frame");
   if(!f) return;
   var y = 0;
-  try{ y = (f.contentWindow && f.contentWindow.pageYOffset) || 0; }catch(e){}
+  try{ y = f.offsetHeight ? f.contentWindow.pageYOffset : (f.wibPend != null ? f.wibPend : wibKeepY_); }catch(e){}
+  var flashOn = Date.now() - (WIB_ED.flashAt || 0) < 4000, flashKey = WIB_ED.flashKey;
   WIB_ED.flashAt = 0;
+  if(window.wibApplyEventMode_){ try{ window.wibApplyEventMode_(); }catch(e){} }
   if(WIB_ED.nextFrame){ try{ if(WIB_ED.nextFrame.parentNode) WIB_ED.nextFrame.parentNode.removeChild(WIB_ED.nextFrame); }catch(e){} WIB_ED.nextFrame = null; }
   var r = f.getBoundingClientRect();
   var n = document.createElement("iframe");
@@ -528,12 +544,24 @@ function wibSetPreview_(html){
     n.removeAttribute("style"); n.removeAttribute("aria-hidden"); n.removeAttribute("tabindex");
     if(cur && cur.parentNode){ cur.removeAttribute("id"); cur.parentNode.removeChild(cur); }
     n.id = "frame";
+    if(flashOn && n.offsetHeight) setTimeout(function(){ try{ wibFlashPreview_(n.contentDocument, flashKey); n.wibY = n.contentWindow.pageYOffset; }catch(e){} }, 60);
+    if(!n.offsetHeight) n.wibPend = n.wibY;
+    else if(n.wibY != null){
+      wibJump_(n.contentWindow, n.wibY);
+      var last = n.contentWindow.pageYOffset;
+      [250, 900].forEach(function(ms){ setTimeout(function(){
+        var w = n.contentWindow;
+        if(!w || Math.abs(w.pageYOffset - last) > 2) return;
+        wibJump_(w, n.wibY); last = w.pageYOffset;
+      }, ms); });
+    }
     try{ n.contentWindow.postMessage({ wibEditCmd: "mode", on: !!WIB_ED.on }, "*"); }catch(e){}
   }
   function ready(){
     if(done) return;
     try{
       var d = n.contentDocument, w = n.contentWindow;
+      var jumped = !!(WIB_ED.scrollSec || WIB_ED.scrollBlk);
       if(d && !d.getElementById("openCover")){   // អេក្រង់បើកកំពុងបង្ហាញ → ចាប់ពីលើ
         if(y > 0){
           w.scrollTo(0, y);
@@ -546,6 +574,7 @@ function wibSetPreview_(html){
         WIB_ED.scrollBlk = null;
       }
       WIB_ED.scrollSec = null;
+      if(d && !d.getElementById("openCover")) n.wibY = jumped ? (w.pageYOffset || y) : y;
     }catch(e){}
     setTimeout(swap, 40);
   }
@@ -559,8 +588,8 @@ function wibSetPreview_(html){
   });
   setTimeout(function(){ if(!done){ ready(); } }, 5000);
   WIB_ED.nextFrame = n;
-  (f.parentNode || document.body).appendChild(n);
   n.srcdoc = html;
+  (f.parentNode || document.body).appendChild(n);
 }
 
 /* ស៊ុមបៃតង + ស្លាក «✓ បានកែ» លើធាតុក្នុង Preview ដែលទើបកែ (រំកិលទៅរកបើនៅក្រៅអេក្រង់) */
@@ -753,7 +782,7 @@ function wibFlashPreview_(d, key){
     { k: "coverAlways", ic: "🔓", t: "អេក្រង់បើកធៀប ទោះគ្មានចម្រៀង", sw: "coverAlways", tip: "បង្ហាញអេក្រង់បើកធៀប ទោះមិនមានចម្រៀងក៏ដោយ (បើមានចម្រៀង អេក្រង់នេះបង្ហាញជានិច្ច)" },
     { k: "wishesOn",    ic: "💌", t: "សារជូនពរ ពីភ្ញៀវ",           sw: "wishesOn",    tip: "បើកសារជូនពរ — ភ្ញៀវសរសេរសារជូនពរ និងឆ្លើយឆ្លងគ្នា (Preview បង្ហាញជាឧទាហរណ៍)" },
     { k: "lang",    ic: "🌐", t: "ភាសាអង់គ្លេស (+)",        nodes: function(){ var e = $id("enLang"); return [e && e.closest(".en-switch-wrap")]; } },
-    { k: "names",   ic: "💑", t: "ឈ្មោះកូនកម្លោះ · ក្រមុំ",   nodes: function(){ return [colHead("groomName"), rowOf("groomName"), rowOf("brideName"), chkOf("nameSplit")]; } },
+    { k: "names",   ic: "💑", t: "ឈ្មោះកូនកម្លោះ · ក្រមុំ", icEv: "🎉", tEv: "ឈ្មោះព្រឹត្តិការណ៍",   nodes: function(){ return state.eventMode ? [colHead("groomName"), rowOf("groomName")] : [colHead("groomName"), rowOf("groomName"), rowOf("brideName"), chkOf("nameSplit")]; } },
     { k: "hero",    ic: "🏷️", t: "ពាក្យមង្គលធំលើគេ",         nodes: function(){ return [rowOf("heroTitle"), chkOf("heroTitleOff")]; } },
     { k: "eyebrow", ic: "💌", t: "ពាក្យអញ្ជើញខ្លីៗ",         nodes: function(){ return [rowOf("eyebrow")]; } },
     { k: "date",    ic: "📅", t: "កាលបរិច្ឆេទ · ម៉ោង",       nodes: function(){ return fsByIcon(["📅"]); } },
@@ -782,7 +811,8 @@ function wibFlashPreview_(d, key){
     { k: "ai",    ic: "🤖", t: "ជំនួយ AI",           build: function(){ return buildAiBox(); } },
     { k: "howto", ic: "📖", t: "របៀបប្រើ",                       href: "guide/guide.html", sep: true },
     { k: "team",  ic: "✈️", t: "ទាក់ទង Team ធ្វើជូនបានដូចគ្នា",   href: "https://t.me/LTMediakh_bot" },
-    { k: "blocks", ic: "🧱", t: "ប្លុក (អក្សរ · រូប · Link)", build: function(){ return buildBlocksBox(); } }
+    { k: "blocks", ic: "🧱", t: "ប្លុក (អក្សរ · រូប · Link)", build: function(){ return buildBlocksBox(); } },
+    { k: "eventMode", ic: "🎉", t: "កម្មវិធីផ្សេង (មិនមែនអាពាហ៍ពិពាហ៍)", swKey: "eventMode", tip: "បើក = ប្រើសម្រាប់ខួបកំណើត ឡើងគេហដ្ឋាន ភ្ជាប់ពាក្យ... — ឈ្មោះកូនកម្លោះក្លាយជាឈ្មោះព្រឹត្តិការណ៍ ឈ្មោះកូនក្រមុំលាក់ ឪពុកម្តាយលាក់" }
   ];
   function secDef(k){ return SECTIONS.filter(function(d){ return d.k === k; })[0]; }
   function isMobile(){ try{ return window.matchMedia("(max-width:700px)").matches; }catch(err){ return window.innerWidth <= 700; } }
@@ -822,7 +852,7 @@ function wibFlashPreview_(d, key){
       for(var j = 0; j < els.length; j++){ if(els[j].getClientRects().length) { target = els[j]; break; } }
     }
     if(!target) return;
-    try{ target.scrollIntoView({ block: isMobile() ? "start" : "center", behavior: "smooth" }); }catch(err){ try{ target.scrollIntoView(); }catch(e2){} }
+    try{ target.scrollIntoView({ block: isMobile() ? "start" : "center", behavior: "smooth" }); }catch(err){}
     var oo = target.style.outline, of = target.style.outlineOffset;
     target.style.outline = "3px solid #B8912E"; target.style.outlineOffset = "4px";
     setTimeout(function(){ target.style.outline = oo; target.style.outlineOffset = of; }, 1500);
@@ -867,9 +897,8 @@ function wibFlashPreview_(d, key){
   var GROUPS = [
     { g: "design", ic: "🎨", t: "ទម្រង់",   keys: ["color", "font", "anim", "tfx", "fall", "cover", "frame", "bg"] },
     { g: "info",   ic: "✍️", t: "ព័ត៌មាន",  keys: ["lang", "names", "hero", "eyebrow", "date", "welcome", "parents", "thanks", "program", "venue", "contacts", "dress"] },
-    { g: "blocks", ic: "🧱", t: "ប្លុក",     keys: ["blocks"] },
     { g: "media",  ic: "📷", t: "មេឌៀ",     keys: ["photo", "music", "video", "map", "khqr"] },
-    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["secs", "coverAlways", "wishesOn", "backup", "ai", "howto", "team"] }
+    { g: "more",   ic: "⚙️", t: "ផ្សេងៗ",    keys: ["secs", "blocks", "eventMode", "coverAlways", "wishesOn", "backup", "ai", "howto", "team"] }
   ];
   var PUBLISH_KEY = "guest";
   var TPL_KEY = "tpl";   // «គំរូរួចរាល់» = ប៊ូតុង Dock ដាច់ដោយឡែក ពីលើ «ទម្រង់»
@@ -950,11 +979,11 @@ function wibFlashPreview_(d, key){
     var d = secDef(k); if(!d) return;
     if(curKey === k){ closeWin(); return; }
     closeWin();
-    if(d.build){ openWin(k, d.ic + " " + d.t, [], null, d.build()); return; }
+    if(d.build){ openWin(k, secIc(d) + " " + secT(d), [], null, d.build()); return; }
     var nodes = d.nodes().filter(Boolean);
     if(WIB_ED.sel || WIB_ED.secSel){ clearSelection(); }
     var ex = extraFor(k, {});
-    if(nodes.length || ex){ openWin(k, d.ic + " " + d.t, nodes, null, ex); previewScrollTo(k); }
+    if(nodes.length || ex){ openWin(k, secIc(d) + " " + secT(d), nodes, null, ex); previewScrollTo(k); }
   }
   $id("wwClose").addEventListener("click", function(){ closeWin(); clearSelection(); });
 
@@ -986,7 +1015,7 @@ function wibFlashPreview_(d, key){
     return false;
   }
   var wwBody = $id("wwBody");
-  function queueFlash(){ WIB_ED.flashKey = curKey || null; WIB_ED.flashAt = Date.now(); }
+  function queueFlash(){ if(WIB_ED.sel && TOOL_OF_ROLE[WIB_ED.sel.role] !== curKey) WIB_ED.sel = null; WIB_ED.flashKey = curKey || null; WIB_ED.flashAt = Date.now(); }
   wwBody.addEventListener("input", function(){ queueFlash(); notifyEdit($id("wwTitle").textContent, 450); });
   wwBody.addEventListener("change", function(){ queueFlash(); notifyEdit($id("wwTitle").textContent, 80); });
   wwBody.addEventListener("click", function(e){ if(clickable(e.target, wwBody)){ queueFlash(); notifyEdit($id("wwTitle").textContent, 150); } });
@@ -1021,8 +1050,11 @@ function wibFlashPreview_(d, key){
         fly.appendChild(la);
         return;
       }
-      if(d.sw){   /* ប៊ូតុងបិទ/បើកផ្ទាល់ (switch) — ចុចម្តងប្តូរភ្លាម ដោយមិនបើកប្រអប់ */
-        var cb = $id(d.sw); if(!cb) return;
+      if(d.sw || d.swKey){   /* ប៊ូតុងបិទ/បើកផ្ទាល់ (switch) — ចុចម្តងប្តូរភ្លាម ដោយមិនបើកប្រអប់ */
+        var cb = d.swKey
+          ? { get checked(){ return !!state[d.swKey]; }, set checked(v){ state[d.swKey] = !!v; }, dispatchEvent: function(){ if(d.swKey === "eventMode") applyEventModeUi_(); if(typeof saveDraft === "function") saveDraft(); scheduleUpdate(); } }
+          : $id(d.sw);
+        if(!cb) return;
         var sb = document.createElement("button"); sb.type = "button"; sb.className = "wib-fi wib-fi-sw"; sb.dataset.k = k;
         sb.setAttribute("role", "switch"); sb.title = d.tip || d.t;
         sb.innerHTML = '<span class="fi-ic"></span><span class="fi-tx"></span><span class="fi-sw"><i></i></span>';
@@ -1039,7 +1071,7 @@ function wibFlashPreview_(d, key){
       }
       var b = document.createElement("button"); b.type = "button"; b.className = "wib-fi"; b.dataset.k = k;
       b.innerHTML = '<span class="fi-ic"></span><span class="fi-tx"></span>';
-      b.firstChild.textContent = d.ic; b.lastChild.textContent = d.t;
+      b.firstChild.textContent = secIc(d); b.lastChild.textContent = secT(d);
       if(k === curKey) b.classList.add("on");
       b.addEventListener("click", function(){ openSection(k); if(isMobile()) closeFly(); });   // កុំព្យូទ័រ៖ បញ្ជីនៅបើកដដែល · ទូរស័ព្ទ៖ បិទបញ្ជី ហើយមានប៊ូតុង «← បញ្ជី»
       fly.appendChild(b);
@@ -1171,7 +1203,18 @@ function wibFlashPreview_(d, key){
   /* ---------- កំណត់ field តាមតួនាទី ---------- */
   function fieldsFor(d){
     var lang = d.lang, role = d.role, text = norm(d.text), out = null;
-    if(role === "namesBoth"){
+    if(role === "secSub" && d.sec){
+      var sl = lang === "en" ? "en" : "km";
+      out = { title: "អក្សរក្រោមចំណងជើង", fields: [{ label: "អក្សរ", type: "text",
+        get: function(){ var o = (state.secSubs || {})[d.sec]; return (o && o[sl]) || d.text || ""; },
+        set: function(v){
+          if(!state.secSubs) state.secSubs = {};
+          if(!state.secSubs[d.sec]) state.secSubs[d.sec] = {};
+          state.secSubs[d.sec][sl] = String(v).slice(0, 200);
+        } }] };
+    }else if(state.eventMode && (role === "namesBoth" || role === "groomName")){
+      out = { title: "ឈ្មោះព្រឹត្តិការណ៍", fields: [simpleField("groomName", lang, "ឈ្មោះព្រឹត្តិការណ៍")], jump: "groomName" };
+    }else if(role === "namesBoth"){
       out = { title: "ឈ្មោះកូនកម្លោះ & កូនក្រមុំ", fields: [simpleField("groomName", lang, KM_LABEL.groomName), simpleField("brideName", lang, KM_LABEL.brideName)], jump: "groomName" };
     }else if(role === "eventDate"){
       out = { title: "កាលបរិច្ឆេទ & ម៉ោង", fields: [
@@ -1238,11 +1281,33 @@ function wibFlashPreview_(d, key){
 
   /* ---------- ផ្នែក៖ រំកិលឡើង/ចុះ + កែក្បាលពាក្យ ---------- */
   var SECBASE = ["welcome", "countdown", "program", "dress", "gallery", "video", "venue", "contacts", "gift", "thanks"];
+  function blkKeys(){ return (Array.isArray(state.blocks) ? state.blocks : []).map(function(b){ return "blk_" + b.id; }); }
+  function allSecKeys(){ return SECBASE.concat(blkKeys()); }
+  function blkById(id){ return (Array.isArray(state.blocks) ? state.blocks : []).filter(function(b){ return b.id === id; })[0] || null; }
+  /* កម្មវិធីផ្សេង៖ ប្តូរស្លាកប្រអប់ឈ្មោះ (ឈ្មោះកូនកម្លោះ → ឈ្មោះព្រឹត្តិការណ៍) ហើយលាក់ប្រអប់ឈ្មោះកូនក្រមុំ */
+  function applyEventModeUi_(){
+    var on = !!state.eventMode;
+    eventNames_(state);
+    ["brideName", "brideNameEn"].forEach(function(id){ var i = $id(id); if(i) i.value = state[id] || ""; });
+    [["groomName", "ឈ្មោះព្រឹត្តិការណ៍", "ឧ. ខួបកំណើតរបស់ដារា"], ["groomNameEn", "Event name", "e.g. Dara's Birthday"]].forEach(function(x){
+      var inp = $id(x[0]); if(!inp) return;
+      var lab = inp.parentNode && inp.parentNode.querySelector("label");
+      if(lab){ if(!lab.dataset.o) lab.dataset.o = lab.textContent; lab.textContent = on ? x[1] : lab.dataset.o; }
+      if(!inp.dataset.p) inp.dataset.p = inp.placeholder || ""; inp.placeholder = on ? x[2] : inp.dataset.p;
+    });
+    ["brideName", "brideNameEn", "nameSplit"].forEach(function(id){
+      var e = $id(id); if(!e) return;
+      var f = e.closest(".field") || e.closest("label") || e.parentNode; if(f) f.style.display = on ? "none" : "";
+    });
+  }
+  window.wibApplyEventMode_ = applyEventModeUi_;
+  function secT(d){ return (state.eventMode && d.tEv) ? d.tEv : d.t; }
+  function secIc(d){ return (state.eventMode && d.icEv) ? d.icEv : d.ic; }
   function secLabels(lang){ return (typeof LABELS !== "undefined" && LABELS[lang]) ? LABELS[lang] : {}; }
   function secName(key, lang){ var L = secLabels(lang); return L["nav" + key.charAt(0).toUpperCase() + key.slice(1)] || key; }
   function curOrder(){
-    var o = Array.isArray(state.secOrder) ? state.secOrder.filter(function(k, i, a){ return SECBASE.indexOf(k) > -1 && a.indexOf(k) === i; }) : [];
-    SECBASE.forEach(function(k){ if(o.indexOf(k) < 0) o.push(k); });
+    var o = Array.isArray(state.secOrder) ? state.secOrder.filter(function(k, i, a){ return allSecKeys().indexOf(k) > -1 && a.indexOf(k) === i; }) : [];
+    allSecKeys().forEach(function(k){ if(o.indexOf(k) < 0) o.push(k); });
     return o;
   }
   function presentNow(lang){
@@ -1334,7 +1399,7 @@ function wibFlashPreview_(d, key){
   }
 
   /* ---------- ប្រើ/មិនប្រើ ផ្នែកនីមួយៗ (ឬទាំងអស់) ---------- */
-  function secOffList(){ return Array.isArray(state.secOff) ? state.secOff.filter(function(k){ return SECBASE.indexOf(k) > -1; }) : []; }
+  function secOffList(){ return Array.isArray(state.secOff) ? state.secOff.filter(function(k){ return allSecKeys().indexOf(k) > -1; }) : []; }
   function setSecOff(arr){ state.secOff = arr; scheduleUpdate(); }
   /* ---------- 🧱 ប្លុក (អក្សរ · រូប · Link/វិឌីអូ/ផែនទី · ខណ្ឌ) ---------- */
   var blkSel = null;
@@ -1342,6 +1407,30 @@ function wibFlashPreview_(d, key){
   var BLK_MAX = 30, BLK_PHOTOS = 8;
   function blkId(){ return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function openBlock(id){ blkSel = id || null; if(curKey === "blocks") closeWin(); openSection("blocks"); }
+  function blkLabel_(b){
+    var ty = BLK_TYPES[b.type] || ["▫", b.type];
+    var s = "";
+    if(b.type === "text") s = String(b.km || b.en || "").replace(/\s+/g, " ").slice(0, 22) || "(អត្ថបទទទេ)";
+    else if(b.type === "photo") s = (b.urls ? b.urls.length : 0) + " រូប";
+    else if(b.type === "link"){ var h = ""; try{ h = new URL(b.url).hostname.replace(/^www\./, ""); }catch(e){} s = (b.label || h || "(គ្មាន Link)").slice(0, 22); }
+    else if(b.type === "countdown") s = b.date || "(មិនទាន់កំណត់ថ្ងៃ)";
+    else s = "ខណ្ឌ";
+    return ty[0] + " " + s + ((b.type === "photo" && b.frame) ? " ✨" : "");
+  }
+  function dropBlockKeys_(id){
+    var k = "blk_" + id;
+    state.secOrder = (Array.isArray(state.secOrder) ? state.secOrder : []).filter(function(x){ return x !== k; });
+    state.secOff = (Array.isArray(state.secOff) ? state.secOff : []).filter(function(x){ return x !== k; });
+  }
+  function dupBlock_(b){
+    var a = state.blocks; if(a.length >= BLK_MAX) return null;
+    var c = JSON.parse(JSON.stringify(b)); c.id = blkId();
+    a.splice(a.indexOf(b) + 1, 0, c);
+    var o = curOrder(), j = o.indexOf("blk_" + b.id), cj = o.indexOf("blk_" + c.id);
+    if(cj > -1) o.splice(cj, 1);
+    o.splice((j < 0 ? o.length : j + 1), 0, "blk_" + c.id); state.secOrder = o;
+    return c;
+  }
   function buildBlocksBox(){
     var box = document.createElement("div");
     function list(){ if(!Array.isArray(state.blocks)) state.blocks = []; return state.blocks; }
@@ -1440,16 +1529,7 @@ function wibFlashPreview_(d, key){
       w.appendChild(field("Label (English)", inp("input", b.labelEn, function(v){ b.labelEn = v; commit(false, b.id); })));
       w.appendChild(mk("p", "font-size:12px;opacity:.65;margin:4px 0;", b.kind === "video" ? "YouTube · Facebook · TikTok · Vimeo ឬ .mp4" : (b.kind === "map" ? "បិទភ្ជាប់ Link ពី Google Maps (Share → Copy link)" : (b.kind === "file" ? "ដាក់ Link ទៅឯកសារ (Google Drive · PDF ។ល។)" : "Link គេហទំព័រ"))));
     }
-    function label(b){
-      var ty = BLK_TYPES[b.type] || ["▫", b.type];
-      var s = "";
-      if(b.type === "text") s = String(b.km || b.en || "").replace(/\s+/g, " ").slice(0, 22) || "(អត្ថបទទទេ)";
-      else if(b.type === "photo") s = (b.urls ? b.urls.length : 0) + " រូប";
-      else if(b.type === "link"){ var h = ""; try{ h = new URL(b.url).hostname.replace(/^www\./, ""); }catch(e){} s = (b.label || h || "(គ្មាន Link)").slice(0, 22); }
-      else if(b.type === "countdown") s = b.date || "(មិនទាន់កំណត់ថ្ងៃ)";
-      else s = "ខណ្ឌ";
-      return ty[0] + " " + s + ((b.type === "photo" && b.frame) ? " ✨" : "");
-    }
+    function label(b){ return blkLabel_(b); }
     function add(type){
       var a = list(); if(a.length >= BLK_MAX){ showToast("ប្លុកច្រើនពេក (អតិបរមា " + BLK_MAX + ")"); return; }
       var frameFirst = type === "photoframe"; if(frameFirst) type = "photo";
@@ -1472,12 +1552,13 @@ function wibFlashPreview_(d, key){
         var row = mk("div", "border:1px solid var(--b-line,#e5ded0);border-radius:12px;margin:6px 0;padding:6px 8px;" + (open ? "border-color:var(--b-accent,#B8912E);" : ""));
         var hd = mk("div", "display:flex;align-items:center;gap:4px;cursor:pointer;");
         hd.appendChild(mk("div", "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;", label(b)));
-        function mv(d){ var n = i + d; if(n < 0 || n >= a.length) return; a.splice(i, 1); a.splice(n, 0, b); commit(true, b.id); }
-        var up = btn("↑", function(){ mv(-1); }, "រំកិលឡើង"), dn = btn("↓", function(){ mv(1); }, "រំកិលចុះ");
-        up.disabled = i === 0; dn.disabled = i === a.length - 1; if(up.disabled) up.style.opacity = ".35"; if(dn.disabled) dn.style.opacity = ".35";
+        var ordAll = curOrder(), oi = ordAll.indexOf("blk_" + b.id);
+        function mv(d){ var o = curOrder(), j = o.indexOf("blk_" + b.id), n = j + d; if(j < 0 || n < 0 || n >= o.length) return; o.splice(j, 1); o.splice(n, 0, "blk_" + b.id); state.secOrder = o; commit(true, b.id); }
+        var up = btn("↑", function(){ mv(-1); }, "រំកិលឡើង (រួមទាំងផ្នែកអាពាហ៍ពិពាហ៍)"), dn = btn("↓", function(){ mv(1); }, "រំកិលចុះ");
+        up.disabled = oi <= 0; dn.disabled = oi < 0 || oi >= ordAll.length - 1; if(up.disabled) up.style.opacity = ".35"; if(dn.disabled) dn.style.opacity = ".35";
         hd.appendChild(up); hd.appendChild(dn);
-        hd.appendChild(btn("⎘", function(){ if(a.length >= BLK_MAX) return; var c = JSON.parse(JSON.stringify(b)); c.id = blkId(); a.splice(i + 1, 0, c); blkSel = c.id; commit(true, c.id); }, "ចម្លង"));
-        hd.appendChild(btn("✗", function(){ if(!window.confirm("លុបប្លុកនេះ?")) return; a.splice(i, 1); if(blkSel === b.id) blkSel = null; commit(true); }, "លុប"));
+        hd.appendChild(btn("⎘", function(){ var c = dupBlock_(b); if(!c) return; blkSel = c.id; commit(true, c.id); }, "ចម្លង"));
+        hd.appendChild(btn("✗", function(){ if(!window.confirm("លុបប្លុកនេះ?")) return; a.splice(i, 1); dropBlockKeys_(b.id); if(blkSel === b.id) blkSel = null; commit(true); }, "លុប"));
         hd.addEventListener("click", function(){ blkSel = open ? null : b.id; draw(); if(!open) WIB_ED.scrollBlk = b.id, scheduleUpdate(); });
         row.appendChild(hd);
         if(open){
@@ -1500,7 +1581,7 @@ function wibFlashPreview_(d, key){
       box.innerHTML = "";
       var off = secOffList();
       var top = document.createElement("div"); top.className = "wes-quick"; top.style.marginBottom = "8px";
-      [["✓ ប្រើទាំងអស់", function(){ state.coverOff = false; state.musicOff = false; setSecOff([]); draw(); }], ["✗ មិនប្រើទាំងអស់", function(){ state.musicOff = true; setSecOff(SECBASE.slice()); draw(); }]].forEach(function(x){
+      [["✓ ប្រើទាំងអស់", function(){ state.coverOff = false; state.musicOff = false; setSecOff([]); draw(); }], ["✗ មិនប្រើទាំងអស់", function(){ state.musicOff = true; setSecOff(allSecKeys()); draw(); }]].forEach(function(x){
         var b = document.createElement("button"); b.type = "button"; b.className = "wes-btn"; b.textContent = x[0]; b.addEventListener("click", x[1]); top.appendChild(b);
       });
       box.appendChild(top);
@@ -1523,9 +1604,18 @@ function wibFlashPreview_(d, key){
         up.style.opacity = up.disabled ? ".35" : ""; dn.style.opacity = dn.disabled ? ".35" : "";
         function mv(d){ var o = curOrder(), j = o.indexOf(k), n = j + d; if(n < 0 || n >= o.length) return; o.splice(j, 1); o.splice(n, 0, k); state.secOrder = o; scheduleUpdate(); draw(); }
         up.addEventListener("click", function(){ mv(-1); }); dn.addEventListener("click", function(){ mv(1); });
-        row(secName(k, "km") + " · " + secName(k, "en"), off.indexOf(k) < 0, function(v){
+        var isB = k.indexOf("blk_") === 0, bObj = isB ? blkById(k.slice(4)) : null, extra = [up, dn];
+        if(isB){
+          if(!bObj) return;
+          var ed = document.createElement("button"); ed.type = "button"; ed.className = "wes-btn"; ed.textContent = "✎"; ed.title = "កែប្លុកនេះ";
+          ed.addEventListener("click", function(){ openBlock(bObj.id); });
+          var cp = document.createElement("button"); cp.type = "button"; cp.className = "wes-btn"; cp.textContent = "⎘"; cp.title = "ចម្លងប្លុកនេះ";
+          cp.addEventListener("click", function(){ var c = dupBlock_(bObj); if(!c) return; WIB_ED.scrollBlk = c.id; if(typeof saveDraft === "function") saveDraft(); scheduleUpdate(); draw(); });
+          extra = [ed, up, dn, cp];
+        }
+        row(isB ? "🧱 " + blkLabel_(bObj) : (secName(k, "km") + " · " + secName(k, "en")), off.indexOf(k) < 0, function(v){
           var o2 = secOffList().filter(function(x){ return x !== k; }); if(!v) o2.push(k); setSecOff(o2);
-        }, [up, dn]);
+        }, extra);
       });
       var hint = document.createElement("p"); hint.className = "wes-hint";
       hint.textContent = "ផ្នែកដែលគ្មានទិន្នន័យ បង្ហាញតែក្នុង Preview (ភ្ញៀវមិនឃើញ) · ចុចលើផ្នែកក្នុង Preview ឬបើកឧបករណ៍ក្នុង «ព័ត៌មាន» ដើម្បីកែក្បាលពាក្យ";
@@ -1622,12 +1712,12 @@ function wibFlashPreview_(d, key){
     o = o || {};
     var d = secDef(k); if(!d) return;
     closeFly();
-    if(d.build){ openWin(k, d.ic + " " + d.t, [], null, d.build()); return; }
+    if(d.build){ openWin(k, secIc(d) + " " + secT(d), [], null, d.build()); return; }
     var nodes = d.nodes().filter(Boolean), ex = extraFor(k, o);
     if(!nodes.length && !ex) return;
     var focusEl = o.focusEl || null;
     if(!focusEl && o.focusTitle && ex){ focusEl = ex.querySelector('input[type="text"]'); }
-    openWin(k, d.ic + " " + d.t, nodes, focusEl, ex);
+    openWin(k, secIc(d) + " " + secT(d), nodes, focusEl, ex);
   }
   /* ប្រអប់បញ្ចូលត្រូវគ្នាជាមួយអត្ថបទដែលបានចុច */
   function focusFor(d){
@@ -1771,6 +1861,11 @@ function wibFlashPreview_(d, key){
       WIB_ED.secSel = d.sec ? { key: d.sec, lang: d.lang } : null;
       {   /* កែអត្ថបទផ្ទាល់លើ Preview គ្រប់ពេលដែលបើក ✎ (មិនចាំបាច់ពង្រីកពេញអេក្រង់) បើមានប្រអប់តែមួយ */
         var recI = fieldsFor(d);
+          if(recI && recI.fields.length > 1){
+            var flat = function(v){ return String(v || "").replace(/[\s\u200b]+/g, ""); };
+            var hit = recI.fields.filter(function(x){ return (x.type === "text" || x.type === "area") && flat(d.text) && flat(x.get()) === flat(d.text); });
+            if(hit.length === 1) recI = { title: recI.title, fields: hit, jump: recI.jump };
+          }
         if(recI && recI.fields.length === 1 && (recI.fields[0].type === "text" || recI.fields[0].type === "area")){
           WIB_ED.rec = recI;
           postFrame({ wibEditCmd: "inlineStart", multi: recI.fields[0].type === "area" });
@@ -1784,4 +1879,17 @@ function wibFlashPreview_(d, key){
       showTool("color");
     }
   });
+  /* សម្រាប់បន្ទះ icon (wib-toolbar.js) */
+  window.wibBlockOp_ = function(id, op){
+    var a = state.blocks || [], b = a.find(function(x){ return x.id === id; }); if(!b) return;
+    var k = function(i){ return '[data-blk="' + i + '"]|0'; };
+    if(op === "dup"){ var c = dupBlock_(b); if(c && state.est && state.est[k(id)]) state.est[k(c.id)] = Object.assign({}, state.est[k(id)]); }
+    else if(op === "del"){ a.splice(a.indexOf(b), 1); dropBlockKeys_(id); if(state.est) delete state.est[k(id)]; }
+    else{
+      var o = curOrder(), i = o.indexOf("blk_" + id), j = i + op;
+      if(i < 0 || j < 0 || j >= o.length) return;
+      o[i] = o[j]; o[j] = "blk_" + id; state.secOrder = o;
+    }
+    scheduleUpdate();
+  };
 })();
