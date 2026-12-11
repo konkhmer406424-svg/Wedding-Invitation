@@ -55,13 +55,10 @@ function coverDeco_(key, s){
 ${bfCss}` };
 }
 // Four-corner frame around every information block (see BLOCK_FRAMES in wib-data.js). Not used when a layout is on (a layout draws its own).
-function buildBlockFrameCss_(s){
-  const k = s && s.blockFrame;
-  if(!k || k === "none" || !hasOwn(BLOCK_FRAMES, k)) return "";
+function blockFrameCssFor_(k, sizePct, SEL){
   const f = BLOCK_FRAMES[k], u = blockFrameUrl_(k);
-  const n = Number(s.blockFrameSize), size = (Number.isFinite(n) ? Math.max(50, Math.min(200, n)) : 100) / 100;
+  const n = Number(sizePct), size = (Number.isFinite(n) ? Math.max(50, Math.min(200, n)) : 100) / 100;
   const [t, r, b, l] = f.slice, q = v => (v / l).toFixed(4);
-  const SEL = ".welcome,.dress-card,.venue-card,.contact-card,.gift-card,.countdown,.khcal,.timeline,.gallery,.vid-block";   // every information block: welcome · countdown (one frame for the whole row) · programme · pictures · video · dress colours · location · contact · gift
   const after = SEL.split(",").map(x => x + "::after").join(",");
   const pad = "max(22px,calc(" + f.pad + "px * " + size + ")) !important";
   const bw = "calc(var(--bf-px) * " + q(t) + ") calc(var(--bf-px) * " + q(r) + ") calc(var(--bf-px) * " + q(b) + ") var(--bf-px)";
@@ -69,6 +66,48 @@ function buildBlockFrameCss_(s){
 ${SEL}{position:relative;overflow:visible;--bf-px:calc(min(${f.w}px,${(f.w / 3.9).toFixed(2)}vw) * ${size});padding-left:${pad};padding-right:${pad};padding-top:${pad};padding-bottom:${pad};}
 ${after}{content:"";position:absolute;inset:calc(-1 * min(var(--bf-px) * .3,14px));border:solid transparent;border-width:${bw};border-image:url('${u}') ${t} ${r} ${b} ${l} / ${bw} ${f.repeat};pointer-events:none;z-index:3;box-sizing:border-box;}
 `;
+}
+function buildBlockFrameCss_(s){
+  const k = s && s.blockFrame;
+  if(!k || k === "none" || !hasOwn(BLOCK_FRAMES, k)) return "";
+  // every information block: welcome · countdown (one frame for the whole row) · programme · pictures · video · dress colours · location · contact · gift
+  return blockFrameCssFor_(k, s.blockFrameSize, ".welcome,.dress-card,.venue-card,.contact-card,.gift-card,.countdown,.khcal,.timeline,.gallery,.vid-block");
+}
+// ស៊ុមពិសេសរបស់ប្លុកនីមួយៗ (រូប · កុងទ័រ) — ឈ្នះស៊ុមរបស់ធៀបទាំងមូល (specificity ខ្ពស់ជាង)
+function buildBlockOwnFrameCss_(s){
+  return (Array.isArray(s && s.blocks) ? s.blocks : []).map(b => {
+    if(!b || (b.type !== "photo" && b.type !== "countdown") || !b.frame || !hasOwn(BLOCK_FRAMES, b.frame) || !/^[A-Za-z0-9_-]{1,24}$/.test(b.id || "")) return "";
+    const sc = ".blk-fr-" + b.id;
+    return blockFrameCssFor_(b.frame, s.blockFrameSize, sc + " .gallery," + sc + " .countdown");
+  }).join("");
+}
+// កុងទ័រក្នុងប្លុក — រាប់ថយក្រោយទៅកាលបរិច្ឆេទផ្ទាល់ខ្លួន (ម៉ោងកម្ពុជា +07:00 ដូចកុងទ័រធៀប)
+function buildBlocksJs_(s){
+  if(!(Array.isArray(s && s.blocks) ? s.blocks : []).some(b => b && b.type === "countdown" && /^\d{4}-\d{2}-\d{2}$/.test(b.date || ""))) return "";
+  return `<script>(function(){
+var els=document.querySelectorAll("[data-cd]"); if(!els.length) return;
+function p(n){return String(n).padStart(2,"0");}
+var timer=null;
+function tick(){
+  var now=Date.now(), live=false;
+  Array.prototype.forEach.call(els,function(el){
+    var t=Date.parse(el.getAttribute("data-cd")); if(!t) return;
+    var d=t-now;
+    if(d<=0){
+      if(el.getAttribute("data-fin")) return;
+      el.setAttribute("data-fin","1");
+      el.innerHTML='<div class="cd-unit" style="width:auto;padding:16px 26px;"><div class="cd-num" style="font-size:18px;"></div></div>';
+      el.querySelector(".cd-num").textContent=el.getAttribute("data-done")||"";
+      return;
+    }
+    live=true;
+    var v={d:Math.floor(d/86400000),h:Math.floor((d%86400000)/3600000),m:Math.floor((d%3600000)/60000),s:Math.floor((d%60000)/1000)};
+    Array.prototype.forEach.call(el.querySelectorAll("[data-u]"),function(n){ n.textContent=p(v[n.getAttribute("data-u")]); });
+  });
+  if(!live&&timer){ clearInterval(timer); timer=null; }
+}
+tick(); timer=setInterval(tick,1000);
+})();<\/script>`;
 }
 // <link rel="preload"> for the pictures of the opening screen (seal, door / curtain / … pictures, cover frame + background), placed at the very top of <head>
 // so they start downloading BEFORE the browser reads the big inline data (photos, song) further down the page.
@@ -330,11 +369,20 @@ function buildBlockHtml_(b, s, t, lang, isPrev, divider, galleryClass){
   if(!b || typeof b !== "object") return "";
   const isKm = lang === "km";
   const id = escapeHtml(String(b.id || ""));
-  const wrap = (cls, inner) => `<section class="blk ${cls}" data-blk="${id}"><div class="wrap">${inner}</div></section>`;
+  const frCls = ((b.type === "photo" || b.type === "countdown") && b.frame && hasOwn(BLOCK_FRAMES, b.frame) && /^[A-Za-z0-9_-]{1,24}$/.test(b.id || "")) ? " blk-fr-" + b.id : "";
+  const wrap = (cls, inner) => `<section class="blk ${cls}${frCls}" data-blk="${id}"><div class="wrap">${inner}</div></section>`;
   const empty = (kmTxt, enTxt) => isPrev ? `<p class="blk-empty">${isKm ? kmTxt : enTxt}</p>` : "";
   const pick = (a, e) => String(isKm ? (a || "") : (e || a || "")).trim();
   const okUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || "").trim());
   if(b.type === "divider") return wrap("blk-divider", divider);
+  if(b.type === "countdown"){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(b.date || "")) return isPrev ? wrap("blk-cd", empty("មិនទាន់កំណត់ថ្ងៃ — ចុចដើម្បីកែ", "No date yet — tap to edit")) : "";
+    const LB = LABELS[lang];
+    const iso = `${b.date}T${/^\d{2}:\d{2}$/.test(b.time || "") ? b.time : "00:00"}:00+07:00`;
+    const title = pick(b.title, b.titleEn), done = pick(b.done, b.doneEn) || LB.congrats;
+    const unit = (u, lab) => `<div class="cd-unit"><div class="cd-num" data-u="${u}">00</div><div class="cd-label">${lab}</div></div>`;
+    return wrap("blk-cd", `${title ? `<h2 class="section-title display">${escapeHtml(title)}</h2>` : ""}<div class="countdown" data-cd="${iso}" data-done="${escapeHtml(done)}">${unit("d", LB.days)}${unit("h", LB.hours)}${unit("m", LB.minutes)}${unit("s", LB.seconds)}</div>`);
+  }
   if(b.type === "text"){
     const txt = pick(b.km, b.en);
     if(!txt) return isPrev ? wrap("blk-text", empty("មិនទាន់មានអត្ថបទ — ចុចដើម្បីកែ", "No text yet — tap to edit")) : "";
@@ -1374,7 +1422,7 @@ footer .dinv-credit a:hover{opacity:1;color:var(--accent-1);}
 .lang-toggle button.active{background:var(--accent-1);color:#fff;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.25);}
 body.guest-mode .lang-toggle{top:62px;}
 @media(max-width:480px){.hero{padding:40px 18px 30px;}.welcome{padding:22px 20px;}.lang-toggle{top:10px;right:10px;}.lang-toggle button{padding:7px 12px;font-size:12px;}body.guest-mode .lang-toggle{top:56px;}}
-${ly ? buildLayoutCss_(ly) : ""}${buildBlockFrameCss_(s)}${mp.css}${buildTextAnimCss(ta)}${buildTextFxCss(s.textFx, ta)}${lbx.css}</style></head><body${bodyClass}>
+${ly ? buildLayoutCss_(ly) : ""}${buildBlockFrameCss_(s)}${buildBlockOwnFrameCss_(s)}${mp.css}${buildTextAnimCss(ta)}${buildTextFxCss(s.textFx, ta)}${lbx.css}</style></head><body${bodyClass}>
 ${ly ? buildLayoutLayers_(ly, t) : buildKbachFrameOverlay(s.kbachBg, t, s, "bg") + buildKbachFrameOverlay(s.kbachFrame, t, s, "frame")}
 <div class="lang-toggle"${wibEnOn_(s) ? "" : ' style="display:none"'}>
   <button id="btn-km" class="active" type="button">${LKM.toggleKm}</button>
@@ -1552,5 +1600,5 @@ ${taJs.init}
 ${frameFxJs}
 ${lbx.js}
 })();<\/script>
-${typeof wishesHtml_ === "function" ? wishesHtml_(s) : ""}${buildSectionNav_(s)}${typeof wibPosHtml_ === "function" ? wibPosHtml_(s) : ""}${typeof wibEditHtml_ === "function" ? wibEditHtml_(s) : ""}</body></html>`;
+${typeof wishesHtml_ === "function" ? wishesHtml_(s) : ""}${buildSectionNav_(s)}${buildBlocksJs_(s)}${typeof wibPosHtml_ === "function" ? wibPosHtml_(s) : ""}${typeof wibEditHtml_ === "function" ? wibEditHtml_(s) : ""}</body></html>`;
 }

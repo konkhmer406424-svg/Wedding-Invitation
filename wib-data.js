@@ -1079,7 +1079,7 @@ function migrateStyle_(s){
     const seen = {}, out = [];
     (Array.isArray(s.blocks) ? s.blocks : []).slice(0, 30).forEach((b, i) => {
       if(!b || typeof b !== "object") return;
-      const type = ["text", "photo", "link", "divider"].indexOf(b.type) >= 0 ? b.type : "";
+      const type = ["text", "photo", "link", "divider", "countdown"].indexOf(b.type) >= 0 ? b.type : "";
       if(!type) return;
       let id = BK_ID.test(b.id || "") ? b.id : ("b" + i + Date.now().toString(36)); if(seen[id]) id = id.slice(0, 18) + "x" + i; seen[id] = 1;
       const o = { id, type };
@@ -1092,10 +1092,16 @@ function migrateStyle_(s){
       }else if(type === "photo"){
         o.urls = (Array.isArray(b.urls) ? b.urls : []).filter(u => typeof u === "string" && (BK_IMG.test(u) || BK_URL.test(u))).slice(0, 8);
         o.cap = str(b.cap, 300); o.capEn = str(b.capEn, 300);
+        o.frame = (typeof b.frame === "string" && hasOwn(BLOCK_FRAMES, b.frame)) ? b.frame : "";
       }else if(type === "link"){
         o.kind = ["video", "map", "link", "file"].indexOf(b.kind) >= 0 ? b.kind : "link";
         o.url = (typeof b.url === "string" && BK_URL.test(b.url.trim())) ? b.url.trim() : "";
         o.label = str(b.label, 200); o.labelEn = str(b.labelEn, 200);
+      }else if(type === "countdown"){
+        const okDate = /^\d{4}-\d{2}-\d{2}$/.test(b.date || "") && isFinite(Date.parse(b.date + "T00:00:00Z"));
+        o.date = okDate ? b.date : ""; o.time = /^([01]\d|2[0-3]):[0-5]\d$/.test(b.time || "") ? b.time : "";
+        o.title = str(b.title, 200); o.titleEn = str(b.titleEn, 200); o.done = str(b.done, 200); o.doneEn = str(b.doneEn, 200);
+        o.frame = (typeof b.frame === "string" && hasOwn(BLOCK_FRAMES, b.frame)) ? b.frame : "";
       }
       out.push(o);
     });

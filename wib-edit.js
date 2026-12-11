@@ -1338,7 +1338,7 @@ function wibFlashPreview_(d, key){
   function setSecOff(arr){ state.secOff = arr; scheduleUpdate(); }
   /* ---------- 🧱 ប្លុក (អក្សរ · រូប · Link/វិឌីអូ/ផែនទី · ខណ្ឌ) ---------- */
   var blkSel = null;
-  var BLK_TYPES = { text: ["🔤", "អក្សរ"], photo: ["🖼", "រូប"], link: ["🔗", "Link · វិឌីអូ · ផែនទី"], divider: ["❖", "ខណ្ឌ"] };
+  var BLK_TYPES = { text: ["🔤", "អក្សរ"], photo: ["🖼", "រូប"], photoframe: ["🖼✨", "រូបមានស៊ុម"], countdown: ["⏳", "កុងទ័រ"], link: ["🔗", "Link · វិឌីអូ · ផែនទី"], divider: ["❖", "ខណ្ឌ"] };
   var BLK_MAX = 30, BLK_PHOTOS = 8;
   function blkId(){ return "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function openBlock(id){ blkSel = id || null; if(curKey === "blocks") closeWin(); openSection("blocks"); }
@@ -1380,6 +1380,33 @@ function wibFlashPreview_(d, key){
       w.appendChild(field("ពណ៌អក្សរ", colorRow(b.color, function(v){ b.color = v; commit(true, b.id); })));
       w.appendChild(field("ផ្ទៃក្រោយ", colorRow(b.bg, function(v){ b.bg = v; commit(true, b.id); })));
     }
+    function framePicker(b, w){
+      var keys = Object.keys(BLOCK_FRAMES).filter(function(k){ return blockFrameUrls[k]; });
+      if(!keys.length){ w.appendChild(field("ស៊ុមពិសេស", mk("p", "font-size:12px;opacity:.65;margin:0;", "មិនទាន់មានស៊ុមដែលអាចប្រើបាន"))); return; }
+      var g = mk("div", "display:grid;grid-template-columns:repeat(4,1fr);gap:8px;");
+      function cell(k, inner, title){
+        var c = mk("button", "border:2px solid " + ((b.frame || "") === k ? "var(--b-accent,#B8912E)" : "var(--b-line,#ddd)") + ";border-radius:10px;background:var(--b-panel,#fff);color:inherit;padding:4px;height:58px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;line-height:1.2;");
+        c.type = "button"; c.title = title; c.innerHTML = inner;
+        c.addEventListener("click", function(){ b.frame = k; commit(true, b.id); });
+        return c;
+      }
+      g.appendChild(cell("", "តាមធៀប", "តាមស៊ុមរបស់ធៀប"));
+      keys.forEach(function(k){ g.appendChild(cell(k, '<img src="' + blockFrameUrls[k] + '" alt="" style="max-width:100%;max-height:100%;object-fit:contain">', BLOCK_FRAMES[k].label)); });
+      w.appendChild(field("ស៊ុមពិសេស (ឈ្នះស៊ុមរបស់ធៀប)", g));
+    }
+    function dtInp(type, val, on){
+      var e = mk("input", "width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--b-line,#ddd);border-radius:8px;background:var(--b-panel,#fff);color:inherit;");
+      e.type = type; e.value = val || ""; e.addEventListener("input", function(){ on(e.value); }); return e;
+    }
+    function editCountdown(b, w){
+      w.appendChild(field("ចំណងជើង (ខ្មែរ) — ជម្រើស", inp("input", b.title, function(v){ b.title = v; commit(false, b.id); })));
+      w.appendChild(field("Title (English)", inp("input", b.titleEn, function(v){ b.titleEn = v; commit(false, b.id); })));
+      w.appendChild(field("កាលបរិច្ឆេទ", dtInp("date", b.date, function(v){ b.date = v; commit(false, b.id); })));
+      w.appendChild(field("ម៉ោង (ម៉ោងកម្ពុជា)", dtInp("time", b.time, function(v){ b.time = v; commit(false, b.id); })));
+      w.appendChild(field("សារពេលដល់ម៉ោង (ខ្មែរ) — ទទេ = លំនាំដើម", inp("input", b.done, function(v){ b.done = v; commit(false, b.id); })));
+      w.appendChild(field("Message when it starts (English)", inp("input", b.doneEn, function(v){ b.doneEn = v; commit(false, b.id); })));
+      framePicker(b, w);
+    }
     function editPhoto(b, w){
       if(!Array.isArray(b.urls)) b.urls = [];
       var th = mk("div", "display:flex;gap:8px;flex-wrap:wrap;");
@@ -1402,6 +1429,7 @@ function wibFlashPreview_(d, key){
         });
         w.appendChild(field("បន្ថែមរូប", fi));
       }
+      framePicker(b, w);
       w.appendChild(field("ចំណងជើងរូប (ខ្មែរ)", inp("input", b.cap, function(v){ b.cap = v; commit(false, b.id); })));
       w.appendChild(field("Caption (English)", inp("input", b.capEn, function(v){ b.capEn = v; commit(false, b.id); })));
     }
@@ -1418,14 +1446,17 @@ function wibFlashPreview_(d, key){
       if(b.type === "text") s = String(b.km || b.en || "").replace(/\s+/g, " ").slice(0, 22) || "(អត្ថបទទទេ)";
       else if(b.type === "photo") s = (b.urls ? b.urls.length : 0) + " រូប";
       else if(b.type === "link"){ var h = ""; try{ h = new URL(b.url).hostname.replace(/^www\./, ""); }catch(e){} s = (b.label || h || "(គ្មាន Link)").slice(0, 22); }
+      else if(b.type === "countdown") s = b.date || "(មិនទាន់កំណត់ថ្ងៃ)";
       else s = "ខណ្ឌ";
-      return ty[0] + " " + s;
+      return ty[0] + " " + s + ((b.type === "photo" && b.frame) ? " ✨" : "");
     }
     function add(type){
       var a = list(); if(a.length >= BLK_MAX){ showToast("ប្លុកច្រើនពេក (អតិបរមា " + BLK_MAX + ")"); return; }
+      var frameFirst = type === "photoframe"; if(frameFirst) type = "photo";
       var b = { id: blkId(), type: type };
+      if(type === "countdown"){ b.date = state.eventDate || ""; b.time = state.startTime || ""; b.title = ""; b.titleEn = ""; b.done = ""; b.doneEn = ""; b.frame = ""; }
       if(type === "text"){ b.kind = a.length ? "body" : "heading"; b.km = ""; b.en = ""; b.align = "center"; b.size = 100; b.color = ""; b.bg = ""; }
-      if(type === "photo"){ b.urls = []; b.cap = ""; b.capEn = ""; }
+      if(type === "photo"){ b.urls = []; b.cap = ""; b.capEn = ""; b.frame = ""; if(frameFirst){ var fk = Object.keys(BLOCK_FRAMES).filter(function(k){ return blockFrameUrls[k]; })[0]; if(fk) b.frame = fk; } }
       if(type === "link"){ b.kind = "link"; b.url = ""; b.label = ""; b.labelEn = ""; }
       a.push(b); blkSel = b.id; commit(true, b.id);
     }
@@ -1451,7 +1482,7 @@ function wibFlashPreview_(d, key){
         row.appendChild(hd);
         if(open){
           var w = mk("div", "padding:4px 2px 8px;");
-          if(b.type === "text") editText(b, w); else if(b.type === "photo") editPhoto(b, w); else if(b.type === "link") editLink(b, w);
+          if(b.type === "text") editText(b, w); else if(b.type === "photo") editPhoto(b, w); else if(b.type === "link") editLink(b, w); else if(b.type === "countdown") editCountdown(b, w);
           else w.appendChild(mk("p", "font-size:13px;opacity:.7;margin:6px 0;", "ខណ្ឌតុបតែង — គ្មានអ្វីត្រូវកែ។"));
           row.appendChild(w);
         }
