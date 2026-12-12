@@ -29,7 +29,16 @@ var WIB_ROLES_ = [
   ["hostsPlain", ".hosts:not(.hosts-split)"],
   ["tlTime", ".tl-time"],
   ["tlName", ".tl-name"],
-  ["contactName", ".contact-name"]
+  ["contactName", ".contact-name"],
+  ["secSub", "[data-sub]"],
+  ["secTitle", "section[data-nav] .section-title"],
+  ["footNames", "footer > div[data-foot]"],
+  ["subDate", ".section-sub:not([data-sub])"],
+  ["contactPhone", ".contact-phone"],
+  ["cdLabel", ".cd-label"],
+  ["mapBtn", ".map-btn"],
+  ["giftWho", ".gift-who"],
+  ["dressLabel", ".dress-label"]
 ];
 
 /* ======================================================================
@@ -1203,14 +1212,24 @@ function wibFlashPreview_(d, key){
   /* ---------- កំណត់ field តាមតួនាទី ---------- */
   function fieldsFor(d){
     var lang = d.lang, role = d.role, text = norm(d.text), out = null;
-    if(role === "secSub" && d.sec){
+    if(role === "secTitle" && d.sec){
+      var tl = lang === "en" ? "en" : "km";
+      out = { title: "ចំណងជើងផ្នែក", fields: [{ label: "ចំណងជើង", type: "text",
+        get: function(){ var o = (state.secTitles || {})[d.sec]; return (o && o[tl]) || d.text || ""; },
+        set: function(v){
+          if(!state.secTitles) state.secTitles = {};
+          if(!state.secTitles[d.sec]) state.secTitles[d.sec] = {};
+          state.secTitles[d.sec][tl] = String(v).slice(0, 80);
+        } }] };
+    }else if(role === "secSub"){
       var sl = lang === "en" ? "en" : "km";
+      var se = $id("frame").contentDocument.querySelector(".wib-ed-sel"), sk = (se && se.getAttribute("data-sub")) || d.sec;
       out = { title: "អក្សរក្រោមចំណងជើង", fields: [{ label: "អក្សរ", type: "text",
-        get: function(){ var o = (state.secSubs || {})[d.sec]; return (o && o[sl]) || d.text || ""; },
+        get: function(){ var o = (state.secSubs || {})[sk]; return (o && o[sl]) || d.text || ""; },
         set: function(v){
           if(!state.secSubs) state.secSubs = {};
-          if(!state.secSubs[d.sec]) state.secSubs[d.sec] = {};
-          state.secSubs[d.sec][sl] = String(v).slice(0, 200);
+          if(!state.secSubs[sk]) state.secSubs[sk] = {};
+          state.secSubs[sk][sl] = String(v).slice(0, 200);
         } }] };
     }else if(state.eventMode && (role === "namesBoth" || role === "groomName")){
       out = { title: "ឈ្មោះព្រឹត្តិការណ៍", fields: [simpleField("groomName", lang, "ឈ្មោះព្រឹត្តិការណ៍")], jump: "groomName" };
@@ -1686,6 +1705,7 @@ function wibFlashPreview_(d, key){
 
   /* ---------- ចុចលើ Preview → បើកឧបករណ៍ត្រូវគ្នា (អក្សរ · រូបភាព · ពណ៌) ---------- */
   var TOOL_OF_ROLE = {
+    footNames: "names", subDate: "date", contactPhone: "contacts", cdLabel: "date", mapBtn: "venue", giftWho: "khqr", dressLabel: "dress",
     namesBoth: "names", groomName: "names", brideName: "names", eyebrow: "eyebrow", heroTitle: "hero",
     welcomeText: "welcome", thanksText: "thanks", eventDate: "date", venueName: "venue", venueAddr: "venue",
     host: "parents", hostsPlain: "parents", tlTime: "program", tlName: "program", contactName: "contacts"
